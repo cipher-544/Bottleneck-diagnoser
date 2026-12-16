@@ -1,0 +1,4 @@
+Shift,n,Median cycle,P90 cycle,Median waiting,Waiting per batch,Delay %
+Morning (<14h),20,92.5,133.2,32.5,37.8,95.0
+Afternoon (14-17h),10,102.0,124.0,40.0,36.3,90.0
+Evening (18h+),8,83.5,152.5,23.5,33.5,88.0
