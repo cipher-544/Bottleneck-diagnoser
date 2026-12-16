@@ -110,5 +110,5 @@ def split(by):
     out.to_csv(f"outputs/split_by_{by.lower()}.csv")
     print(f"\nBY {by.upper()}:\n{out.to_string()}")
 
-for by in ["Product", "Operator", "Shift"]:
+for by in ["Product", "Operator", "Shift", "Day"]:
     split(by)
