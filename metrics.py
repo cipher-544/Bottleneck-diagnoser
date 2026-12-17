@@ -19,9 +19,17 @@ downtime = pd.read_csv("raw/line_downtime.csv", skiprows=2, header=None,
 # ---------- 2. CLEAN: real start and end time of every batch ----------
 day = batches["Date"].astype(str).str[:10]
 start_clock = batches["Start Time"].astype(str).str.split().str[-1]
-end_clock = batches["End Time"].astype(str).str.split().str[-1]
+end_raw = batches["End Time"].astype(str)
+end_clock = end_raw.str.split().str[-1]
 batches["Start"] = pd.to_datetime(day + " " + start_clock)
 batches["End"] = pd.to_datetime(day + " " + end_clock)
+
+# Excel marks "next day" with a fake date: 1900-01-01 = +1 day, 1900-01-02 = +2
+marker = end_raw.str.extract(r"^(1900-\d\d-\d\d)")[0]
+extra_days = (pd.to_datetime(marker) - pd.Timestamp("1899-12-31")).dt.days
+no_marker_wrap = marker.isna() & (batches["End"] < batches["Start"])
+extra_days = extra_days.fillna(0) + no_marker_wrap.astype(int)
+batches["End"] = batches["End"] + pd.to_timedelta(extra_days, unit="D")
 batches.loc[batches["End"] < batches["Start"], "End"] += pd.Timedelta(days=1)
 
 # ---------- 3. THE 3 TIMES for each batch (all in minutes) ----------
@@ -65,6 +73,12 @@ check("Waiting = logged downtime for EVERY batch",
 check("Total wasted 1388 = total downtime",
       round(batches["Waiting min"].sum()) == round(long["Minutes"].sum()) == 1388)
 
+# Chain check: one line, so each batch must end before the next one starts
+ordered = batches.sort_values("Start")
+next_start = ordered["Start"].shift(-1)  # start time of the next batch
+check("Each batch ends before the next starts (no overlap)",
+      ((ordered["End"] <= next_start) | next_start.isna()).all())
+
 with open("outputs/validation_report.txt", "w") as f:
     for name, result in checks:
         line = f"[{result}] {name}"
@@ -82,15 +96,15 @@ table = pd.DataFrame([summary("Cycle min"), summary("Processing min"),
                       summary("Waiting min")])
 days = batches["Day"].nunique()
 extra = pd.DataFrame([
-    {"Metric": "Throughput (batches/day)", "n": n, "Mean": round(n / days, 1),
-     "Median": round(batches.groupby("Day").size().median(), 1), "P90": None,
+    {"Metric": "Throughput (batches/day)", "n": days, "Mean": round(n / days, 1),
+     "Median": round(batches.groupby("Day").size().median(), 1), "P90": "n/a",
      "Label": "Observed"},
     {"Metric": "Delay frequency (% batches with a stop)", "n": n,
-     "Mean": round(batches["Had delay"].mean() * 100, 1), "Median": None,
-     "P90": None, "Label": "Observed"},
+     "Mean": round(batches["Had delay"].mean() * 100, 1), "Median": "n/a",
+     "P90": "n/a", "Label": "Observed"},
     {"Metric": "Rework rate (% batches with operator error)", "n": n,
-     "Mean": round(batches["Had rework"].mean() * 100, 1), "Median": None,
-     "P90": None, "Label": "Observed"},
+     "Mean": round(batches["Had rework"].mean() * 100, 1), "Median": "n/a",
+     "P90": "n/a", "Label": "Observed"},
 ])
 table = pd.concat([table, extra], ignore_index=True)
 table.to_csv("outputs/metrics_summary.csv", index=False)

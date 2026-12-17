@@ -12,12 +12,12 @@
 
 ## Data issues found
 1. An earlier copy found on GitHub had only 31 batches. The 7 missing ones are batches 422137-422143, all RB-600 Root Beer on 2024-09-02. We switched to the official source.
-2. Batch 422148 has Date 2024-09-03 but starts at 22:55, right after batch 422147 on 2024-09-02. Date may be logged wrong. Kept as is; it does not change any minute totals.
-3. Some End Time cells carry a stray date `1900-01-01`. We keep only the clock part.
+2. Batch 422148 (CO-2L, Mac) has Date 2024-09-03 but starts at 22:55, right after batch 422147 ends at 22:55 on 2024-09-02. The Date is probably mislogged (see A3). We keep it as logged; the Date does not change any minute totals.
+3. One End Time cell (batch 422148) carri   es Excel's next-day marker `1900-01-01 01:05:00`. Excel writes this when the clock passes midnight: 1900-01-01 = +1 day, 1900-01-02 = +2. We read the day count from the marker, so 422148 = 22:55 to 01:05 = 130 min.
 
 ## Cleaning steps (done in analyze.py, raw files never edited)
 1. Keep only the clock part of Start/End Time.
-2. If end is earlier than start, the batch ran past midnight: add 1 day.
+2. 2. Next-day end times: if End Time has Excel's marker (1900-01-01 = +1 day, 1900-01-02 = +2), add that many days. If there is no marker but end is earlier than start, add 1 day. Any batch over 24h is printed as a warning (none found, n = 38).
 3. Blank downtime cells = 0 minutes.
 
 ## Validation check

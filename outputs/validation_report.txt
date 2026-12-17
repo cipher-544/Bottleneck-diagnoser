@@ -6,3 +6,4 @@
 [PASS] Every batch has a downtime row
 [PASS] Waiting = logged downtime for EVERY batch
 [PASS] Total wasted 1388 = total downtime
+[PASS] Each batch ends before the next starts (no overlap)

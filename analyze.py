@@ -13,11 +13,23 @@ downtime = downtime.fillna(0)  # empty cell = 0 minutes lost
 # ---------- 2. HOW LONG DID EACH BATCH REALLY TAKE? ----------
 day = batches["Date"].astype(str).str[:10]
 start_clock = batches["Start Time"].astype(str).str.split().str[-1]
-end_clock = batches["End Time"].astype(str).str.split().str[-1]  # drops stray "1900-01-01"
+end_raw = batches["End Time"].astype(str)
+end_clock = end_raw.str.split().str[-1]  # clock part only
 start = pd.to_datetime(day + " " + start_clock)
 end = pd.to_datetime(day + " " + end_clock)
-end[end < start] += pd.Timedelta(days=1)  # batch ran past midnight
+
+# Excel marks "next day" with a fake date: 1900-01-01 = +1 day, 1900-01-02 = +2
+marker = end_raw.str.extract(r"^(1900-\d\d-\d\d)")[0]
+extra_days = (pd.to_datetime(marker) - pd.Timestamp("1899-12-31")).dt.days
+no_marker_wrap = marker.isna() & (end < start)  # no marker, but end is before start
+extra_days = extra_days.fillna(0) + no_marker_wrap.astype(int)
+end = end + pd.to_timedelta(extra_days, unit="D")
 batches["Actual min"] = (end - start).dt.total_seconds() / 60
+
+over_24h = batches.loc[batches["Actual min"] > 24 * 60, "Batch"].tolist()
+if over_24h:
+    print("WARNING: batches over 24h, check these:", over_24h)
+print("Batch 422148 took:", batches.loc[batches["Batch"] == 422148, "Actual min"].iloc[0], "min")
 
 # ---------- 3. MERGE in each product's minimum time ----------
 batches = batches.merge(products, on="Product")
