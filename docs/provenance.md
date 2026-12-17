@@ -27,3 +27,4 @@ Total wasted minutes (actual - minimum) = total logged downtime = 1388 min. CHEC
 - Only 6 days of data; small sample, so we report median and P90 and avoid strong claims.
 - No queue or arrival data; one line, so "waiting" = downtime inside a batch.
 - No cost data; any rupee figures are our assumption and labelled as such.
+- Waiting and cost come only from synthetic data (generate_synthetic.py), never from the observed 38 batches.

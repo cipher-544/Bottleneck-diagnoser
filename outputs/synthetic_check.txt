@@ -1,0 +1,23 @@
+SYNTHETIC DATA CHECK (all synthetic rows are labelled 'synthetic')
+Batches: real n = 38, synthetic n = 198 over 22 working days (2024-09-04 to 2024-09-28)
+Median cycle min: real 100, synthetic 95
+Batches with delay: real 35 of 38, synthetic 170 of 198
+Wasted = downtime check: 6630 = 6630 -> PASS
+Every step ends after it starts: PASS
+Each batch starts after its order arrives and after the last batch ends: PASS
+Queue wait min: median 62, max 365
+Estimated cost of downtime: Rs 663,000 at Rs 100/min
+
+Downtime share by cause:
+                    Real % (n=38)  Synthetic % (n=198)
+Machine adjustment           23.9                 22.3
+Machine failure              18.3                 19.8
+Inventory shortage           16.2                 19.2
+Batch change                 11.5                  6.6
+Batch coding error           10.4                  9.7
+Other                         5.3                  5.4
+Product spill                 4.1                  5.5
+Calibration error             3.5                  2.8
+Labeling error                3.0                  4.7
+Label switch                  2.4                  2.4
+Conveyor belt jam             1.2                  1.5
