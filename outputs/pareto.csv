@@ -1,12 +1,12 @@
-Description,Operator Error,Minutes,Share %,Cumulative %,Batches hit
-Machine adjustment,Yes,332.0,23.9,23.9,12
-Machine failure,No,254.0,18.3,42.2,11
-Inventory shortage,No,225.0,16.2,58.4,9
-Batch change,Yes,160.0,11.5,70.0,5
-Batch coding error,Yes,145.0,10.4,80.4,6
-Other,No,74.0,5.3,85.7,6
-Product spill,Yes,57.0,4.1,89.8,3
-Calibration error,Yes,49.0,3.5,93.4,3
-Labeling error,No,42.0,3.0,96.4,2
-Label switch,Yes,33.0,2.4,98.8,3
-Conveyor belt jam,No,17.0,1.2,100.0,1
+Description,Operator Error,Minutes,Share %,Cumulative %,Batches hit,Observed min
+Machine adjustment,Yes,1809.0,22.6,22.6,68,332.0
+Machine failure,No,1565.0,19.5,42.1,65,254.0
+Inventory shortage,No,1501.0,18.7,60.8,56,225.0
+Batch coding error,Yes,791.0,9.9,70.7,32,145.0
+Batch change,Yes,600.0,7.5,78.1,18,160.0
+Other,No,435.0,5.4,83.6,34,74.0
+Product spill,Yes,419.0,5.2,88.8,22,57.0
+Labeling error,No,352.0,4.4,93.2,17,42.0
+Calibration error,Yes,232.0,2.9,96.1,15,49.0
+Label switch,Yes,195.0,2.4,98.5,18,33.0
+Conveyor belt jam,No,119.0,1.5,100.0,7,17.0

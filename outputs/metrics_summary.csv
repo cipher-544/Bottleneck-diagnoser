@@ -1,7 +1,8 @@
 Metric,n,Mean,Median,P90,Label
-Cycle min,38,101.5,100.0,133.6,Observed
-Processing min,38,65.0,60.0,98.0,Observed
-Waiting min,38,36.5,33.5,62.3,Observed
-Throughput (batches/day),5,7.6,7.0,n/a,Observed
-Delay frequency (% batches with a stop),38,92.1,n/a,n/a,Observed
-Rework rate (% batches with operator error),38,65.8,n/a,n/a,Observed
+Cycle min,236,97.5,95.0,133.0,Combined (38 observed + 198 synthetic)
+Processing min,236,63.5,60.0,60.0,Combined (38 observed + 198 synthetic)
+Waiting min,236,34.0,30.0,62.0,Combined (38 observed + 198 synthetic)
+Throughput (batches/day),27,8.7,7.0,n/a,Combined (38 observed + 198 synthetic)
+Delay frequency (% batches with a stop),236,86.9,n/a,n/a,Combined (38 observed + 198 synthetic)
+Rework rate (% batches with operator error),236,57.2,n/a,n/a,Combined (38 observed + 198 synthetic)
+Line efficiency (% min batch time / clock time),236,65.2,n/a,n/a,Combined (38 observed + 198 synthetic)

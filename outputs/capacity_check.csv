@@ -1,7 +1,7 @@
 Scenario,Downtime removed min,Batches possible,Extra batches
-Real (as-is),0.0,38.0,0.0
-Remove Filling and capping downtime,692.0,46.3,8.3
-Remove Syrup mixing downtime,385.0,42.2,4.2
-Remove Labeling and coding downtime,220.0,40.3,2.3
-Remove Packing downtime,91.0,38.9,0.9
-Remove ALL downtime,1388.0,59.4,21.4
+Real (as-is),0.0,236.0,0.0
+Remove Filling and capping downtime,4025.0,286.0,50.0
+Remove Syrup mixing downtime,2101.0,259.7,23.7
+Remove Labeling and coding downtime,1338.0,250.6,14.6
+Remove Packing downtime,554.0,241.8,5.8
+Remove ALL downtime,8018.0,362.2,126.2

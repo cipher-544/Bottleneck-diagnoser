@@ -1,39 +1,28 @@
 """
-DAY 3 BROWNIE: check the as-is map against all 38 batches and 4 operators
+DAY 3 BROWNIE: check the as-is map against all 236 batches (38 observed + 198 synthetic)
+and 4 operators
 Run from the repo root:  python map_check.py
-The map says: Filling and capping is the worst step (692 of 1388 min).
+The map says: Filling and capping is the worst step (4025 of 8018 min).
 This script asks: is that true for EVERY batch and EVERY operator?
 Writes outputs/map_check_batches.csv, outputs/map_check_operators.csv,
 outputs/map_mismatches.txt
-Downtime minutes are OBSERVED. Cause -> step mapping is ASSUMED (A8).
+Downtime minutes: observed + synthetic (copied from real). Cause -> step mapping is ASSUMED (A8).
 """
 from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).parent
 MAP_WORST = "Filling and capping"
-MAP_TOTALS = {"Filling and capping": 692, "Syrup mixing": 385,
-              "Labeling and coding": 220, "Packing": 91}   # numbers on the map
-STEPS = list(MAP_TOTALS)
+from combined import load, split_label, CAUSE_STEP, STEPS   # mapping A8
 
-CAUSE_STEP = {  # same as generate_synthetic.py (A8)
-    "Emergency stop": "Filling and capping", "Batch change": "Syrup mixing",
-    "Labeling error": "Labeling and coding", "Inventory shortage": "Syrup mixing",
-    "Product spill": "Filling and capping", "Machine adjustment": "Filling and capping",
-    "Machine failure": "Filling and capping", "Batch coding error": "Labeling and coding",
-    "Conveyor belt jam": "Packing", "Calibration error": "Filling and capping",
-    "Label switch": "Labeling and coding", "Other": "Packing",
-}
-
-# ---------- 1. LOAD (raw is never edited) ----------
-factors = pd.read_csv(ROOT / "raw" / "downtime_factors.csv")
-downtime = pd.read_csv(ROOT / "raw" / "line_downtime.csv", skiprows=2, header=None,
-                       names=["Batch"] + list(range(1, 13))).fillna(0)
-batches = pd.read_csv(ROOT / "cleaned" / "batches_clean.csv")[["Batch", "Operator", "Product", "Day"]]
-
-long = downtime.melt(id_vars="Batch", var_name="Factor", value_name="Minutes")
-long = long.merge(factors, on="Factor")
+# ---------- 1. LOAD full sample: 38 observed + 198 synthetic ----------
+batches, causes, _ = load()
+MAP_TOTALS = {"Filling and capping": 4025, "Syrup mixing": 2101,
+              "Labeling and coding": 1338, "Packing": 554}   # numbers on the map (n = 236)
+long = (causes.rename_axis("Batch").reset_index()
+        .melt(id_vars="Batch", var_name="Description", value_name="Minutes"))
 long["Step"] = long["Description"].map(CAUSE_STEP)
+batches = batches[["Batch", "Data type", "Operator", "Product", "Day"]]
 
 # ---------- 2. MINUTES PER STEP FOR EACH BATCH ----------
 per_batch = (long.pivot_table(index="Batch", columns="Step", values="Minutes",
@@ -58,7 +47,7 @@ per_op.to_csv(ROOT / "outputs" / "map_check_operators.csv", index=False)
 # ---------- 4. CHECK THE MAP'S OWN NUMBERS ----------
 lines = []
 n = len(per_batch)
-lines.append(f"MAP CHECK (n = {n} batches, 4 operators) - observed minutes, step mapping assumed (A8)\n")
+lines.append(f"MAP CHECK ({split_label(per_batch)}, 4 operators) - step mapping assumed (A8)\n")
 lines.append("1. Step totals on the map vs data")
 for step, on_map in MAP_TOTALS.items():
     real = per_batch[step].sum()
@@ -68,7 +57,7 @@ mism = per_batch[~per_batch["Matches map"]]
 lines.append(f"\n2. Batches whose worst step is NOT {MAP_WORST}: {len(mism)} of {n}")
 for _, r in mism.iterrows():
     detail = ", ".join(f"{s} {r[s]:.0f}" for s in STEPS if r[s] > 0) or "0 min"
-    lines.append(f"   {r['Batch']} ({r['Operator']}, {r['Product']}, {r['Day']}): worst = {r['Worst step']}{' (TIE)' if r['Tie'] else ''} [{detail}]")
+    lines.append(f"   {r['Batch']} [{r['Data type']}] ({r['Operator']}, {r['Product']}, {r['Day']}): worst = {r['Worst step']}{' (TIE)' if r['Tie'] else ''} [{detail}]")
 lines.append("   Count by worst step: " + ", ".join(
     f"{k} {v}" for k, v in per_batch["Worst step"].value_counts().items()))
 

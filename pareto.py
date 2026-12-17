@@ -1,7 +1,8 @@
 """
 DAY 3: Pareto chart of downtime causes
 Run from the repo root:  python pareto.py
-Reads raw/ (never edits it), writes outputs/pareto.csv and outputs/pareto.png
+Uses the full sample from combined.py (38 observed + 198 synthetic),
+writes outputs/pareto.csv and outputs/pareto.png
 """
 from pathlib import Path
 import pandas as pd
@@ -11,27 +12,28 @@ import matplotlib.pyplot as plt
 
 Path("outputs").mkdir(exist_ok=True)
 
-# ---------- 1. LOAD ----------
-factors = pd.read_csv("raw/downtime_factors.csv")
-downtime = pd.read_csv("raw/line_downtime.csv", skiprows=2, header=None,
-                       names=["Batch"] + list(range(1, 13))).fillna(0)
-n_batches = len(downtime)
+# ---------- 1. LOAD full sample (38 observed + 198 synthetic) ----------
+from combined import load, split_label
+batches, causes, factors = load()
+n_batches = len(batches)
+LABEL = split_label(batches)
 
 # ---------- 2. TOTAL MINUTES PER CAUSE ----------
-long = downtime.melt(id_vars="Batch", var_name="Factor", value_name="Minutes")
-long = long.merge(factors, on="Factor")
-pareto = (long.groupby(["Description", "Operator Error"])["Minutes"].sum()
-          .reset_index()
-          .sort_values("Minutes", ascending=False))
-pareto = pareto[pareto["Minutes"] > 0]            # drop causes that never happened
+op_tag = factors.set_index("Description")["Operator Error"]
+pareto = pd.DataFrame({"Description": causes.columns,
+                       "Operator Error": op_tag.reindex(causes.columns).values,
+                       "Minutes": causes.sum().values,
+                       "Batches hit": (causes > 0).sum().values,
+                       "Observed min": causes.loc[batches.loc[batches["Data type"] == "observed", "Batch"]].sum().values})
+pareto = pareto.sort_values("Minutes", ascending=False)
 total = pareto["Minutes"].sum()
 pareto["Share %"] = (pareto["Minutes"] / total * 100).round(1)
 pareto["Cumulative %"] = (pareto["Minutes"].cumsum() / total * 100).round(1)
-pareto["Batches hit"] = pareto["Description"].map(
-    long[long["Minutes"] > 0].groupby("Description")["Batch"].nunique())
+pareto = pareto[["Description", "Operator Error", "Minutes", "Share %", "Cumulative %",
+                 "Batches hit", "Observed min"]]
 pareto.to_csv("outputs/pareto.csv", index=False)
 print(pareto.to_string(index=False))
-print(f"\nTotal downtime: {total:.0f} min (n = {n_batches} batches)")
+print(f"\nTotal downtime: {total:.0f} min ({LABEL})")
 
 # ---------- 3. CHART: bars = minutes, line = cumulative % ----------
 fig, ax = plt.subplots(figsize=(11, 6))
@@ -47,7 +49,7 @@ ax2.text(len(pareto) - 1, 81, "80%", ha="right", color="grey")
 ax2.set_ylim(0, 105)
 ax2.set_ylabel("Cumulative % of downtime")
 
-ax.set_title(f"Downtime by cause: {total:.0f} min over n = {n_batches} batches (observed)")
+ax.set_title(f"Downtime by cause: {total:.0f} min, {LABEL}")
 fig.tight_layout()
 fig.savefig("outputs/pareto.png", dpi=150)
 print("Saved outputs/pareto.png")

@@ -1,7 +1,8 @@
 """
 DAY 2: Metrics and checks
 Run from the repo root:  python metrics.py
-Reads raw/ (never edits it), writes cleaned/ and outputs/.
+Reads raw/ (never edits it), cleans + checks the 38 real batches into cleaned/,
+then reports metrics on the full sample (38 observed + 198 synthetic) via combined.py.
 """
 from pathlib import Path
 import pandas as pd
@@ -85,26 +86,37 @@ with open("outputs/validation_report.txt", "w") as f:
         print(line)
         f.write(line + "\n")
 
-# ---------- 5. METRICS: mean, median, P90 (all OBSERVED) ----------
+# ---------- 5. METRICS on the FULL sample (38 observed + 198 synthetic) ----------
+# Cleaning and checks above are for the 38 REAL batches (they come from raw/).
+# From here on we use combined.py, so every number covers all 236 batches.
+from combined import load, split_label
+batches, _, _ = load()
+n = len(batches)
+LABEL = "Combined (38 observed + 198 synthetic)"
+print(f"\nMETRICS: {split_label(batches)}")
+
 def summary(col):
     s = batches[col]
     return {"Metric": col, "n": len(s), "Mean": round(s.mean(), 1),
             "Median": round(s.median(), 1), "P90": round(s.quantile(0.9), 1),
-            "Label": "Observed"}
+            "Label": LABEL}
 
 table = pd.DataFrame([summary("Cycle min"), summary("Processing min"),
                       summary("Waiting min")])
 days = batches["Day"].nunique()
+eff = batches["Min batch time"].sum() / batches["Cycle min"].sum() * 100
 extra = pd.DataFrame([
     {"Metric": "Throughput (batches/day)", "n": days, "Mean": round(n / days, 1),
      "Median": round(batches.groupby("Day").size().median(), 1), "P90": "n/a",
-     "Label": "Observed"},
+     "Label": LABEL},
     {"Metric": "Delay frequency (% batches with a stop)", "n": n,
      "Mean": round(batches["Had delay"].mean() * 100, 1), "Median": "n/a",
-     "P90": "n/a", "Label": "Observed"},
+     "P90": "n/a", "Label": LABEL},
     {"Metric": "Rework rate (% batches with operator error)", "n": n,
      "Mean": round(batches["Had rework"].mean() * 100, 1), "Median": "n/a",
-     "P90": "n/a", "Label": "Observed"},
+     "P90": "n/a", "Label": LABEL},
+    {"Metric": "Line efficiency (% min batch time / clock time)", "n": n,
+     "Mean": round(eff, 1), "Median": "n/a", "P90": "n/a", "Label": LABEL},
 ])
 table = pd.concat([table, extra], ignore_index=True)
 table.to_csv("outputs/metrics_summary.csv", index=False)
@@ -115,6 +127,7 @@ def split(by):
     g = batches.groupby(by, observed=True)
     out = pd.DataFrame({
         "n": g.size(),
+        "Observed n": g["Data type"].apply(lambda s: (s == "observed").sum()),
         "Median cycle": g["Cycle min"].median(),
         "P90 cycle": g["Cycle min"].quantile(0.9).round(1),
         "Median waiting": g["Waiting min"].median(),
