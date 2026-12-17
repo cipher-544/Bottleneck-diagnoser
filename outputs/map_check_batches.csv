@@ -1,0 +1,39 @@
+Batch,Operator,Product,Day,Filling and capping,Syrup mixing,Labeling and coding,Packing,Total downtime,Worst step,Tie,Matches map
+422111,Mac,OR-600,2024-08-29,15.0,60.0,0.0,0.0,75.0,Syrup mixing,False,False
+422112,Mac,LE-600,2024-08-29,0.0,20.0,20.0,0.0,40.0,Syrup mixing,True,False
+422113,Mac,LE-600,2024-08-29,0.0,50.0,0.0,0.0,50.0,Syrup mixing,False,False
+422114,Mac,LE-600,2024-08-29,15.0,25.0,0.0,0.0,40.0,Syrup mixing,False,False
+422115,Charlie,LE-600,2024-08-29,24.0,0.0,0.0,0.0,24.0,Filling and capping,False,True
+422116,Charlie,LE-600,2024-08-29,0.0,0.0,0.0,0.0,0.0,No downtime,False,False
+422117,Charlie,LE-600,2024-08-29,5.0,10.0,0.0,0.0,15.0,Syrup mixing,False,False
+422118,Dee,CO-600,2024-08-30,30.0,0.0,10.0,20.0,60.0,Filling and capping,False,True
+422119,Dee,CO-600,2024-08-30,0.0,25.0,0.0,0.0,25.0,Syrup mixing,False,False
+422120,Dee,CO-600,2024-08-30,15.0,20.0,0.0,17.0,52.0,Syrup mixing,False,False
+422121,Dennis,CO-600,2024-08-30,15.0,0.0,0.0,0.0,15.0,Filling and capping,False,True
+422122,Dennis,CO-600,2024-08-30,25.0,0.0,0.0,0.0,25.0,Filling and capping,False,True
+422123,Dennis,CO-600,2024-08-30,30.0,43.0,0.0,0.0,73.0,Syrup mixing,False,False
+422124,Dennis,CO-600,2024-08-30,40.0,0.0,0.0,0.0,40.0,Filling and capping,False,True
+422125,Charlie,CO-600,2024-08-30,0.0,0.0,10.0,10.0,20.0,Labeling and coding,True,False
+422126,Charlie,CO-600,2024-08-30,0.0,0.0,44.0,0.0,44.0,Labeling and coding,False,False
+422127,Charlie,CO-600,2024-08-30,23.0,0.0,0.0,0.0,23.0,Filling and capping,False,True
+422128,Charlie,CO-600,2024-08-30,52.0,0.0,0.0,0.0,52.0,Filling and capping,False,True
+422129,Charlie,CO-600,2024-08-30,0.0,0.0,0.0,15.0,15.0,Packing,False,False
+422130,Dee,CO-600,2024-08-31,0.0,20.0,0.0,0.0,20.0,Syrup mixing,False,False
+422131,Dee,CO-600,2024-08-31,10.0,20.0,0.0,0.0,30.0,Syrup mixing,False,False
+422132,Dee,CO-600,2024-08-31,0.0,0.0,0.0,0.0,0.0,No downtime,False,False
+422133,Dee,DC-600,2024-08-31,20.0,0.0,0.0,0.0,20.0,Filling and capping,False,True
+422134,Mac,DC-600,2024-08-31,30.0,0.0,20.0,0.0,50.0,Filling and capping,False,True
+422135,Mac,DC-600,2024-08-31,0.0,30.0,0.0,15.0,45.0,Syrup mixing,False,False
+422136,Mac,DC-600,2024-08-31,0.0,0.0,0.0,0.0,0.0,No downtime,False,False
+422137,Dee,RB-600,2024-09-02,15.0,0.0,30.0,0.0,45.0,Labeling and coding,False,False
+422138,Dee,RB-600,2024-09-02,0.0,0.0,20.0,0.0,20.0,Labeling and coding,False,False
+422139,Dee,RB-600,2024-09-02,15.0,20.0,0.0,0.0,35.0,Syrup mixing,False,False
+422140,Dee,RB-600,2024-09-02,50.0,0.0,13.0,0.0,63.0,Filling and capping,False,True
+422141,Dennis,RB-600,2024-09-02,0.0,0.0,0.0,7.0,7.0,Packing,False,False
+422142,Dennis,RB-600,2024-09-02,30.0,0.0,0.0,0.0,30.0,Filling and capping,False,True
+422143,Dennis,RB-600,2024-09-02,58.0,0.0,0.0,0.0,58.0,Filling and capping,False,True
+422144,Dennis,CO-2L,2024-09-02,30.0,0.0,24.0,0.0,54.0,Filling and capping,False,True
+422145,Charlie,CO-2L,2024-09-02,0.0,0.0,22.0,0.0,22.0,Labeling and coding,False,False
+422146,Charlie,CO-2L,2024-09-02,55.0,0.0,0.0,7.0,62.0,Filling and capping,False,True
+422147,Charlie,CO-2L,2024-09-02,90.0,17.0,0.0,0.0,107.0,Filling and capping,False,True
+422148,Mac,CO-2L,2024-09-03,0.0,25.0,7.0,0.0,32.0,Syrup mixing,False,False

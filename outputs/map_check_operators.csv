@@ -1,0 +1,5 @@
+Operator,Filling and capping,Syrup mixing,Labeling and coding,Packing,Batches,Worst step,Matches map
+Charlie,249.0,27.0,76.0,32.0,11,Filling and capping,True
+Dee,155.0,105.0,73.0,37.0,11,Filling and capping,True
+Dennis,228.0,43.0,24.0,7.0,8,Filling and capping,True
+Mac,60.0,210.0,47.0,15.0,8,Syrup mixing,False

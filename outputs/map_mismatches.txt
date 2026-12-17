@@ -1,0 +1,39 @@
+MAP CHECK (n = 38 batches, 4 operators) - observed minutes, step mapping assumed (A8)
+
+1. Step totals on the map vs data
+   Filling and capping    map  692  data    692  PASS
+   Syrup mixing           map  385  data    385  PASS
+   Labeling and coding    map  220  data    220  PASS
+   Packing                map   91  data     91  PASS
+
+2. Batches whose worst step is NOT Filling and capping: 23 of 38
+   422111 (Mac, OR-600, 2024-08-29): worst = Syrup mixing [Filling and capping 15, Syrup mixing 60]
+   422112 (Mac, LE-600, 2024-08-29): worst = Syrup mixing (TIE) [Syrup mixing 20, Labeling and coding 20]
+   422113 (Mac, LE-600, 2024-08-29): worst = Syrup mixing [Syrup mixing 50]
+   422114 (Mac, LE-600, 2024-08-29): worst = Syrup mixing [Filling and capping 15, Syrup mixing 25]
+   422116 (Charlie, LE-600, 2024-08-29): worst = No downtime [0 min]
+   422117 (Charlie, LE-600, 2024-08-29): worst = Syrup mixing [Filling and capping 5, Syrup mixing 10]
+   422119 (Dee, CO-600, 2024-08-30): worst = Syrup mixing [Syrup mixing 25]
+   422120 (Dee, CO-600, 2024-08-30): worst = Syrup mixing [Filling and capping 15, Syrup mixing 20, Packing 17]
+   422123 (Dennis, CO-600, 2024-08-30): worst = Syrup mixing [Filling and capping 30, Syrup mixing 43]
+   422125 (Charlie, CO-600, 2024-08-30): worst = Labeling and coding (TIE) [Labeling and coding 10, Packing 10]
+   422126 (Charlie, CO-600, 2024-08-30): worst = Labeling and coding [Labeling and coding 44]
+   422129 (Charlie, CO-600, 2024-08-30): worst = Packing [Packing 15]
+   422130 (Dee, CO-600, 2024-08-31): worst = Syrup mixing [Syrup mixing 20]
+   422131 (Dee, CO-600, 2024-08-31): worst = Syrup mixing [Filling and capping 10, Syrup mixing 20]
+   422132 (Dee, CO-600, 2024-08-31): worst = No downtime [0 min]
+   422135 (Mac, DC-600, 2024-08-31): worst = Syrup mixing [Syrup mixing 30, Packing 15]
+   422136 (Mac, DC-600, 2024-08-31): worst = No downtime [0 min]
+   422137 (Dee, RB-600, 2024-09-02): worst = Labeling and coding [Filling and capping 15, Labeling and coding 30]
+   422138 (Dee, RB-600, 2024-09-02): worst = Labeling and coding [Labeling and coding 20]
+   422139 (Dee, RB-600, 2024-09-02): worst = Syrup mixing [Filling and capping 15, Syrup mixing 20]
+   422141 (Dennis, RB-600, 2024-09-02): worst = Packing [Packing 7]
+   422145 (Charlie, CO-2L, 2024-09-02): worst = Labeling and coding [Labeling and coding 22]
+   422148 (Mac, CO-2L, 2024-09-03): worst = Syrup mixing [Syrup mixing 25, Labeling and coding 7]
+   Count by worst step: Filling and capping 15, Syrup mixing 13, Labeling and coding 5, No downtime 3, Packing 2
+
+3. Operators whose worst step is NOT Filling and capping
+   Charlie (n = 11) worst = Filling and capping  OK  [Filling and capping 249, Syrup mixing 27, Labeling and coding 76, Packing 32]
+   Dee     (n = 11) worst = Filling and capping  OK  [Filling and capping 155, Syrup mixing 105, Labeling and coding 73, Packing 37]
+   Dennis  (n = 8) worst = Filling and capping  OK  [Filling and capping 228, Syrup mixing 43, Labeling and coding 24, Packing 7]
+   Mac     (n = 8) worst = Syrup mixing         MISMATCH  [Filling and capping 60, Syrup mixing 210, Labeling and coding 47, Packing 15]
