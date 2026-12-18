@@ -18,6 +18,7 @@ Each line: what we assume, why, and what would break if it is wrong.
 | A11 | The line is off on Sundays | Real data has no batches on Sunday 2024-09-01 | Fewer or more working days in the month |
 | A12 | Each synthetic batch copies the downtime minutes and causes of one random real batch of the same product (seed 7) | Keeps the synthetic data matched to the real line | Synthetic adds precision, not new truth: the cause mix can only repeat what the 38 real batches show. Patterns by day or operator in synthetic data are made by the generator, not by the line |
 | A13 | Real and synthetic batches are analysed as one sample (n = 236) | Project decision (Dec 17 2026), for a full month and tighter ranges | Combined results lean on the 38 real batches. Every chart and table shows the split: 38 observed + 198 synthetic |
+- **A14 (Assumed):** Scenario cut % per fix (best / likely / worst): operator training 40/25/10, inventory reorder 70/50/30, preventive maintenance 50/30/15, faster changeovers 60/40/20, product sequencing 50/30/10. Our estimates, not measured; to confirm with mentor (doubt session, Dec 19 2026). Overlapping fixes multiply on remaining minutes, never add.
 
 ## Labels used in this project
 - **Observed**: straight from the 38 real logged batches.

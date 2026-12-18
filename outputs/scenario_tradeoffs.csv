@@ -1,0 +1,6 @@
+Fix,Cost,Workload,Quality,Label
+Operator training,"Medium: trainer time, line stops for sessions","High at start, then lower",Better: fewer spills and coding errors,Assumed (qualitative)
+Inventory reorder,Medium: cash tied up in safety stock,Low: daily stock check by PPC and purchase,Neutral; risk of expired stock if overstocked,Assumed (qualitative)
+Preventive maintenance,"Medium: planned stops, spare parts",Medium: daily/weekly/monthly PM checklist,Better: fewer faulty fills,Assumed (qualitative)
+Faster changeovers,"Low to medium: tools, kits, SOP",Medium: practice and checklists,Risk: rushed changeovers -> calibration errors,Assumed (qualitative)
+Product sequencing,Low: planning only,"Low for line, more for PPC",Neutral; risk of late orders if batches wait,Assumed (qualitative)
