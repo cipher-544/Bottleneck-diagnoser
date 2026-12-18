@@ -18,7 +18,14 @@ Each line: what we assume, why, and what would break if it is wrong.
 | A11 | The line is off on Sundays | Real data has no batches on Sunday 2024-09-01 | Fewer or more working days in the month |
 | A12 | Each synthetic batch copies the downtime minutes and causes of one random real batch of the same product (seed 7) | Keeps the synthetic data matched to the real line | Synthetic adds precision, not new truth: the cause mix can only repeat what the 38 real batches show. Patterns by day or operator in synthetic data are made by the generator, not by the line |
 | A13 | Real and synthetic batches are analysed as one sample (n = 236) | Project decision (Dec 17 2026), for a full month and tighter ranges | Combined results lean on the 38 real batches. Every chart and table shows the split: 38 observed + 198 synthetic |
-- **A14 (Assumed):** Scenario cut % per fix (best / likely / worst): operator training 40/25/10, inventory reorder 70/50/30, preventive maintenance 50/30/15, faster changeovers 60/40/20, product sequencing 50/30/10. Our estimates, not measured; to confirm with mentor (doubt session, Dec 19 2026). Overlapping fixes multiply on remaining minutes, never add.
+- **A14 (Sourced, v2):** Scenario cut % per fix (best / likely / worst). Overlapping fixes multiply on remaining minutes, never add.
+  - Operator training 30/20/10: standardized work + basic training cut operating errors 20% (Calderón-Gonzales et al., IJRES 12(3), 2025, doi 10.14445/23497157/IJRES-V12I3P106).
+  - Inventory reorder 63/46/30: ABC-XYZ with (Q,R) cut stockouts 45.8% (JUIT 2026, doi 10.56127/juit.v5i1.1236); ABC-VED safety stock cut stockout items 62.66% (Hatyai Academic Journal 2026).
+  - Preventive maintenance 48/30/15: plants relying on preventive maintenance had 48.5% lower unplanned downtime than reactive ones (Thomas and Weiss, NIST, IJPHM 2021); planned maintenance cut mechanical-failure downtime 15% in a 4-month pilot (IJRES 2025).
+  - Faster changeovers 48/31/20: SMED on bottling lines cut changeover 47.68% (fish sauce, JPR2R 2024), 31% (beverage SME, IJIE 12(3) 2025), 20% (Industria Licorera del Cauca, IEOM 2017).
+  - Product sequencing 25/17/10: product grouping cut total setup time 17% (MIT thesis, 2010, hdl 1721.1/63231). Best and worst are our assumption.
+  - Costs: preventive-reliant plants spend 81.7% more on direct maintenance but have 51.8% lower fault/failure costs (NIST 2021); carrying cost 10-35% of inventory value a year (APICS Dictionary, 18th ed.). Wage Rs 20,000-25,000 a month is our estimate (legal floor Rs 18,500.81 skilled, Haryana, 9 Apr 2026).
+  - Limit: studies come from other plants and countries, so these are borrowed estimates, not measurements of this line.
 
 ## Labels used in this project
 - **Observed**: straight from the 38 real logged batches.

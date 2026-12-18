@@ -1,6 +1,6 @@
 Fix,Cost,Workload,Quality,Label
-Operator training,"Medium: trainer time, line stops for sessions","High at start, then lower",Better: fewer spills and coding errors,Assumed (qualitative)
-Inventory reorder,Medium: cash tied up in safety stock,Low: daily stock check by PPC and purchase,Neutral; risk of expired stock if overstocked,Assumed (qualitative)
-Preventive maintenance,"Medium: planned stops, spare parts",Medium: daily/weekly/monthly PM checklist,Better: fewer faulty fills,Assumed (qualitative)
-Faster changeovers,"Low to medium: tools, kits, SOP",Medium: practice and checklists,Risk: rushed changeovers -> calibration errors,Assumed (qualitative)
-Product sequencing,Low: planning only,"Low for line, more for PPC",Neutral; risk of late orders if batches wait,Assumed (qualitative)
+Operator training,"Low: about Rs 17,000-18,500 for 4 operators","High at start, then lower",Better: operating errors -20% in study,India figures / Assumed
+Inventory reorder,Medium: holding stock costs 10-35% of its value a year,Low: daily stock check by PPC and purchase,Neutral; risk of expired stock,India figures / Assumed
+Preventive maintenance,"Medium: more maintenance spend, fewer failure costs",Medium: daily/weekly/monthly PM checklist,Better: fewer defects,India figures / Assumed
+Faster changeovers,"Low: Rs 1,500 course per person, tools, SOP",Medium: practice and checklists,Risk: rushed changeovers -> calibration errors,India figures / Assumed
+Product sequencing,Low: planning only,"Low for line, more for PPC",Neutral; risk of late orders,India figures / Assumed
