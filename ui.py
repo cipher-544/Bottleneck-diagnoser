@@ -15,6 +15,7 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap');
 @property --n { syntax: '<integer>'; initial-value: 0; inherits: false; }
 html, body, .stApp, [class*="st-"] { font-family: 'Outfit', sans-serif; }
+[data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded' !important; }
 .stApp { background: #05070f; color: #e8ecff; }
 header[data-testid="stHeader"] { background: transparent; }
 .orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -87,12 +88,11 @@ def _h(html, where=st):
 def inject():
     _h(CSS)
 
-
 def num(value, decimals=0):
-    """A number that counts up. 16.5 -> '16' counts up, '.5' stays."""
-    whole = int(abs(value))
-    sign = "-" if value < 0 else ""
-    frac = f"{abs(value):.{decimals}f}".split(".")[1] if decimals else ""
+    """A number that counts up. Rounds FIRST, then splits (16.96 -> 17.0)."""
+    s = f"{abs(value):.{decimals}f}"
+    whole, _, frac = s.partition(".")
+    sign = "-" if value < 0 and float(s) != 0 else ""
     return f'{sign}<span class="count" style="--to:{whole}"></span>{"." + frac if frac else ""}'
 
 
