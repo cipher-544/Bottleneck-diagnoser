@@ -29,6 +29,8 @@ FIXES = {
 SCENARIOS = {name: [name] for name in FIXES}   # each fix alone
 SCENARIOS["Inventory reorder + Preventive maintenance"] = ["Inventory reorder", "Preventive maintenance"]
 SCENARIOS["Operator training + Preventive maintenance"] = ["Operator training", "Preventive maintenance"]
+SCENARIOS["Operator training + Inventory reorder"] = ["Operator training", "Inventory reorder"]
+SCENARIOS["Training + Inventory + PM"] = ["Operator training", "Inventory reorder", "Preventive maintenance"]
 SCENARIOS["All five fixes"] = list(FIXES)
 
 CASES = ["Best", "Likely", "Worst"]

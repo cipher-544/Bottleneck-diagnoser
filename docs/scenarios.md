@@ -43,11 +43,13 @@
 | Product sequencing | 135 | 1.4 | 0.8 to 2.1 | 130.0 min |
 
 ## After: combined fixes
-| Scenario | Likely min saved | Likely extra batches | Range (worst to best) | Batches per day (likely) |
+| Scenario | Likely min saved | Likely extra batches | Range (worst to best) | P90 cycle (likely) |
 |---|---|---|---|---|
-| Operator training + Preventive maintenance | 1370 | 14.9 | 7.3 to 23.7 | 9.3 |
-| Inventory reorder + Preventive maintenance | 1265 | 13.7 | 7.8 to 20.8 | 9.2 |
-| All five fixes | 2332 | 26.6 | 14.6 to 40.7 | 9.7 |
+| Operator training + Inventory reorder | 1500 | 16.5 | 9.1 to 24.4 | 117.1 min |
+| Operator training + Preventive maintenance | 1370 | 14.9 | 7.3 to 23.7 | 124.0 min |
+| Inventory reorder + Preventive maintenance | 1265 | 13.7 | 7.8 to 20.8 | 120.0 min |
+| Training + Inventory + PM | 2061 | 23.2 | 12.3 to 36.0 | 117.1 min |
+| All five fixes | 2332 | 26.6 | 14.6 to 40.7 | - |
 
 ## Sensitivity (best / likely / worst)
 Sensitivity analysis = checking how the answer changes when our guesses change.
@@ -81,8 +83,9 @@ No. After every scenario, Filling and capping is still the step with the most do
 | Product sequencing | Low: planning only | Low for line, more for PPC | Neutral; risk of late orders if batches wait |
 
 ## Answer to the core question
-**Operator training + preventive maintenance** gives the most extra batches: likely 14.9 more (range 7.3 to 23.7), about 236 -> 251 batches in the same time. Training is also the cheapest fix, since operators are trained in-house. Both match our 5 Whys root causes (lack of knowledge, awareness and training; no PM schedule; internal audit not done).
-**Close second:** inventory reorder + PM, likely 13.7, with the safer worst case. Inventory reorder is the most predictable single fix.
+**Operator training + inventory reorder** gives the most extra batches of any pair: likely 16.5 more (range 9.1 to 24.4), about 236 -> 252 batches in the same time, and P90 cycle drops from 133.0 to 117.1 min. It also has the best worst case of the three pairs (9.1). The two fixes touch different causes (operator errors vs inventory shortage), so nothing is cut twice. Training is the cheapest fix, since operators are trained in-house. Both match our 5 Whys root causes (lack of knowledge and training; no ABC planning, PPC/purchase coordination lacking).
+**Next step up:** add preventive maintenance, likely 23.2 extra (12.3 to 36.0).
+(Updated 19 Dec 2026: the Day 4 version only tested training + PM, which gives 14.9.)
 
 ## Limits
 - Cut % come from other plants and countries (A14 v2); confirm with a 2-week pilot and a KPI target.

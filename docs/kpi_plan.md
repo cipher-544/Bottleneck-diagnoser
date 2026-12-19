@@ -35,13 +35,17 @@ Source: `combined.load()`, grouped by Day. Thresholds are Assumed (A15), from ou
 | Machine failure | Maintenance in-charge | Preventive maintenance schedule |
 | Inventory shortage | PPC + purchase | ABC reorder levels |
 
-## Targets for the 2-week pilot (training + PM)
+Markdown
+
+## Targets for the 2-week pilot (training + inventory reorder)
 | KPI | Now | Target | Basis |
 |---|---|---|---|
 | Rework batches | 135 of 236 | <= 108 of 236 | Training cuts operating errors 20% (A14 v2) |
-| Machine failure stops | see five_whys.md | < 33 of 236 | five_whys.md target |
 | Inventory shortage stops | see five_whys.md | < 25 of 236 | five_whys.md target |
+| P90 cycle time | 133.0 min | <= 117 min | Likely case, scenarios.py |
 | Red days | 3-5 of 27 per KPI | Fewer than now | Direction only (Hypothesis) |
+
+Machine failure target (< 33 of 236) moves to Phase 2, when preventive maintenance starts.
 
 ## If a fix fails
 If a KPI stays red after the 2-week pilot, the fix is marked "not confirmed" and the next fix in the ranked proposal is tried. In the app (Days 6-7), new data is uploaded, KPIs are re-checked against these levels, and the AI drafts the next fix, labelled Hypothesis. The AI never makes the numbers; the scripts do.
