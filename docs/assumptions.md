@@ -28,6 +28,8 @@ Each line: what we assume, why, and what would break if it is wrong.
   - Limit: studies come from other plants and countries, so these are borrowed estimates, not measurements of this line.
   - **A15 KPI alarm levels (Assumed, mentor approved 19 Dec 2026):** daily thresholds come from our own n = 236 data (38 observed + 198 synthetic, 27 days). Green = at or better than the median day, Red = at or worse than the P90 day, Amber = in between. Overdue batch = cycle time above 133 min (our P90), because the data has no customer due dates. Re-set after 2 months of real plant data.
   - **A16 Effort levels (Assumed):** Low = no new spending, starts within 1 week; Medium = some spending or a new team routine, 2-4 weeks; High = big spending or new systems, over a month. Our estimate, not from plant data.
+  - A17 | Idle-wage cost = downtime min x (monthly wage / (26 days x 480 min)) x workers | Assumed | wage Rs 18,500-30,000 slider, default Rs 22,500; wages only, not profit lost
+
 
 
 ## Labels used in this project
