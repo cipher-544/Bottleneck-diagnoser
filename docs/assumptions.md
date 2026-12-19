@@ -26,6 +26,7 @@ Each line: what we assume, why, and what would break if it is wrong.
   - Product sequencing 25/17/10: product grouping cut total setup time 17% (MIT thesis, 2010, hdl 1721.1/63231). Best and worst are our assumption.
   - Costs: preventive-reliant plants spend 81.7% more on direct maintenance but have 51.8% lower fault/failure costs (NIST 2021); carrying cost 10-35% of inventory value a year (APICS Dictionary, 18th ed.). Wage Rs 20,000-25,000 a month is our estimate (legal floor Rs 18,500.81 skilled, Haryana, 9 Apr 2026). Training policy (Assumed): operators are trained in-house at no fee, by a senior operator or supervisor; supervisor and above are trained externally, and that cost varies by post and course, so we do not average it.
   - Limit: studies come from other plants and countries, so these are borrowed estimates, not measurements of this line.
+  - **A15 KPI alarm levels (Assumed, mentor approved 19 Dec 2026):** daily thresholds come from our own n = 236 data (38 observed + 198 synthetic, 27 days). Green = at or better than the median day, Red = at or worse than the P90 day, Amber = in between. Overdue batch = cycle time above 133 min (our P90), because the data has no customer due dates. Re-set after 2 months of real plant data.
 
 ## Labels used in this project
 - **Observed**: straight from the 38 real logged batches.
