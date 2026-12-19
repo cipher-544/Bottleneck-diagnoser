@@ -35,7 +35,7 @@ CASES = ["Best", "Likely", "Worst"]
 
 # cost, workload, quality (India figures, see docs/scenarios.md)
 TRADEOFFS = {
-    "Operator training": ("Low: about Rs 17,000-18,500 for 4 operators", "High at start, then lower", "Better: operating errors -20% in study"),
+    "Operator training": ("No fee: in-house for operators; supervisor and above external, cost varies by post", "High at start, then lower", "Better: operating errors -20% in study"),
     "Inventory reorder": ("Medium: holding stock costs 10-35% of its value a year", "Low: daily stock check by PPC and purchase", "Neutral; risk of expired stock"),
     "Preventive maintenance": ("Medium: more maintenance spend, fewer failure costs", "Medium: daily/weekly/monthly PM checklist", "Better: fewer defects"),
     "Faster changeovers": ("Low: Rs 1,500 course per person, tools, SOP", "Medium: practice and checklists", "Risk: rushed changeovers -> calibration errors"),

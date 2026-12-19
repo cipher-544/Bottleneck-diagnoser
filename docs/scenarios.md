@@ -6,7 +6,7 @@
 
 ## Labels
 - **Sourced** = cut % taken from published studies (A14 v2 in assumptions.md).
-- **Assumed** = our estimate (sequencing best/worst, trade-off notes, Indian wage range).
+- **Assumed** = our estimate (sequencing best/worst, trade-off notes, Indian wage range, training policy).
 - Results are *linked to* the fixes, not proven. Studies come from other plants, so these are borrowed estimates.
 
 ## Method (how we model a scenario)
@@ -62,30 +62,30 @@ No. After every scenario, Filling and capping is still the step with the most do
 | Item | Figure | Source |
 |---|---|---|
 | Operator wage | Rs 20,000 to 25,000 a month, likely Rs 22,500 (Rs 1.60 to 2.00 a minute) | Assumed (our estimate); legal floor Rs 18,500.81 skilled, Haryana notification 9 Apr 2026 |
-| TPM basic course | Rs 1,200 per person | National Productivity Council e-learning |
-| SMED course | Rs 1,500 per person | National Productivity Council e-learning |
+| Operator training | No fee: in-house, by a senior operator or supervisor | Assumed policy |
+| Supervisor and above | External, cost varies by post and course (not averaged) | Assumed policy |
 | Cost of money for safety stock | 8.95% a year | SBI 1-year MCLR, 15 Dec 2026 |
 | Total carrying cost of stock | 10 to 35% of stock value a year | APICS Dictionary, 18th ed. |
 | PM spending | +81.7% maintenance spend, but -51.8% failure costs | NIST, Thomas and Weiss 2021 |
 
-- Training 4 operators in TPM + SMED: Rs 10,800 in fees plus Rs 6,154 to 7,692 in wages for two days.
+- Training the 4 operators costs no fee; the only cost is the trainer's time off the line.
 - Idle wages over all 8018 downtime min: Rs 12,849 to 16,062 per worker. The bigger loss is lost batches x margin per batch, which needs the plant's price data.
 
 ## Trade-offs
 | Fix | Cost | Workload | Quality |
 |---|---|---|---|
-| Operator training | Low: about Rs 17,000 to 18,500 for 4 operators | High at start, then lower | Better: operating errors -20% in the study |
+| Operator training | No fee for operators (in-house); external cost only for supervisor and above | High at start, then lower | Better: operating errors -20% in the study |
 | Inventory reorder | Medium: stock costs 10-35% of its value a year to hold | Low: daily stock check by PPC and purchase | Neutral; risk of expired stock if overstocked |
 | Preventive maintenance | Medium: more maintenance spend, fewer failure costs | Medium: daily/weekly/monthly PM checklist | Better: PM plants had far fewer defects (NIST) |
-| Faster changeovers | Low: Rs 1,500 course per person, tools and SOP | Medium: practice and checklists | Risk: rushed changeovers -> calibration errors |
+| Faster changeovers | Low: in-house SMED practice, tools and SOP | Medium: practice and checklists | Risk: rushed changeovers -> calibration errors |
 | Product sequencing | Low: planning only | Low for line, more for PPC | Neutral; risk of late orders if batches wait |
 
 ## Answer to the core question
-**Operator training + preventive maintenance** gives the most extra batches: likely 14.9 more (range 7.3 to 23.7), about 236 -> 251 batches in the same time. Training is also the cheapest fix. Both match our 5 Whys root causes (lack of knowledge, awareness and training; no PM schedule; internal audit not done).
+**Operator training + preventive maintenance** gives the most extra batches: likely 14.9 more (range 7.3 to 23.7), about 236 -> 251 batches in the same time. Training is also the cheapest fix, since operators are trained in-house. Both match our 5 Whys root causes (lack of knowledge, awareness and training; no PM schedule; internal audit not done).
 **Close second:** inventory reorder + PM, likely 13.7, with the safer worst case. Inventory reorder is the most predictable single fix.
 
 ## Limits
 - Cut % come from other plants and countries (A14 v2); confirm with a 2-week pilot and a KPI target.
 - n = 236 includes 198 synthetic batches built from 38 real ones.
 - Faster changeovers and product sequencing touch the same 795 min, so doing both gives less than their sum.
-- Rupee costs use national course fees and an estimated wage; plant-specific costs (spares, stock value, margin) are not available.
+- Rupee costs use an in-house training policy and an estimated wage; plant-specific costs (spares, stock value, margin, external training for senior staff) are not available.
