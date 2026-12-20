@@ -1,128 +1,305 @@
-"""app.py - Day 6 dashboard (look comes from ui.py)
+"""app.py - Opsight dashboard (the look comes from ui.py)
 Run:  streamlit run app.py
-Sample: n = 236 (38 observed + 198 synthetic) from combined.py. All maths in engine.py.
+Data comes from combined.py, all maths from engine.py (unchanged). This file only decides what to show.
 """
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 from combined import load, split_label
-from engine import FIXES, CASES, apply_fixes, summary, idle_cost
+from engine import FIXES, CASES, apply_fixes, summary, idle_cost, generic_fixes
+from combined import CAUSE_STEP
+import dataset
 import ui
 
 st.set_page_config(page_title=ui.APP_NAME, page_icon=ui.ICON, layout="wide")
 ui.inject()
 
+ss = st.session_state
+ss.setdefault("page", "home")            # "home" or "dash"
+ss.setdefault("tab", "Overview")
+if not ss.get("seen_intro"):             # the splash plays once per visit
+    ss.seen_intro = True
+    ui.intro()
 
+
+def day_label(d):
+    """2024-08-29 -> '29 Aug'; plain numbers -> 'Day 3'."""
+    try:
+        return pd.to_datetime(d).strftime("%d %b")
+    except Exception:
+        return f"Day {d}"
+
+
+def go(page, tab=None):
+    ss.page = page
+    if tab:
+        ss.tab = tab
+
+
+# ============================ HOME ============================
+if ss.page == "home":
+    ui.hide_sidebar()
+    ui.home_nav()
+    left, right = st.columns([1.05, 1], gap="large", vertical_alignment="center")
+    with left:
+        ui.home_hero_text()
+        b1, b2, _ = st.columns([1.15, .7, 1])
+        b1.button("Open the dashboard  →", type="primary", on_click=go, args=("dash", "Overview"))
+        b2.button("Test a fix", on_click=go, args=("dash", "What-if"))
+        ui.home_hero_note()
+    with right:
+        ui.home_illustration()
+    ui.home_sections()
+    ui.foot("Gaps between teams are pointers, not proof. Results stay a hypothesis until a pilot confirms them.")
+    st.stop()
+
+
+# ============================ DASHBOARD ============================
 @st.cache_data
-def get_data():
+def get_demo():
     return load()
 
 
-batches, causes, factors = get_data()
+@st.cache_data
+def get_file(raw, name):
+    return dataset.read(raw, name)
+
+
+def match_columns(df, ds):
+    """Column matching screen: Opsight guesses, the user confirms. Stops the page until 'Use this data'."""
+    g = dataset.guess(df)
+    ui.header("Your data", "Match your columns.", f"{len(df)} rows, {len(df.columns)} columns.",
+              "I guessed each one. Fix anything wrong, then press Use this data.")
+    st.dataframe(df.head(5), hide_index=True, width="stretch")
+    cols = [dataset.NONE] + list(df.columns)
+    roles, left, right = {}, *st.columns(2)
+    for i, (role, (label, _)) in enumerate(dataset.ROLES.items()):
+        pre = g["roles"].get(role)
+        roles[role] = (left if i % 2 == 0 else right).selectbox(
+            label, cols, index=cols.index(pre) if pre in cols else 0, key=f"r_{role}_{ds}")
+    numeric = [c for c in df.columns if pd.to_numeric(df[c], errors="coerce").notna().mean() > 0.9]
+    picked = set(roles.values())
+    cause_cols = st.multiselect("Delay-cause columns (minutes lost to each cause)", numeric,
+                                default=[c for c in g["causes"] if c in numeric and c not in picked], key=f"cc_{ds}")
+    st.caption("Optional: group causes into process steps, so Opsight can name the bottleneck step. "
+               "Leave a step the same as its cause to treat each cause as its own step.")
+    steps = st.data_editor(pd.DataFrame({"Cause": cause_cols, "Process step": cause_cols}),
+                           disabled=["Cause"], hide_index=True, width="stretch", key=f"steps_{ds}_{len(cause_cols)}")
+    if st.button("Use this data  →", type="primary", key=f"use_{ds}"):
+        try:
+            dataset.build(df, roles, cause_cols)
+        except ValueError as e:
+            st.error(str(e))
+            st.stop()
+        ss.roles, ss.cause_cols = roles, cause_cols
+        ss.cause_step = {r["Cause"]: (r["Process step"] or r["Cause"]) for r in steps.to_dict("records")}
+        ss.mapped = ds
+        st.rerun()
+    st.stop()
+
+
+# ---------- SIDEBAR: brand, menu, data source, filter card ----------
+ui.sidebar_brand()
+ui.sidebar_nav(ss.tab, go)
+with st.sidebar.expander("Data source", expanded=False):
+    src = st.radio("Data", ["Demo (soda line)", "My file"], key="src", label_visibility="collapsed")
+    up = st.file_uploader("CSV or Excel, one row per case", type=["csv", "xlsx", "xls"], key="upload") if src == "My file" else None
+    if up is not None and ss.get("mapped"):
+        st.button("Change column matching", on_click=lambda: ss.update(mapped=None), key="rematch")
+
+warnings = []
+if src == "My file":
+    if up is None:
+        ui.header("Your data", "Upload a file.", "", "Open Data source in the sidebar and drop a CSV or Excel file. One row = one case.")
+        st.stop()
+    raw_df = get_file(up.getvalue(), up.name)
+    ds = f"{up.name}-{len(raw_df)}-{len(raw_df.columns)}"
+    if ss.get("mapped") != ds:
+        match_columns(raw_df, ds)
+    batches, causes, factors, warnings = dataset.build(raw_df, ss.roles, ss.cause_cols)
+    STEP_MAP, FIX_LIST, DEMO = ss.cause_step, generic_fixes(causes.columns), False
+else:
+    batches, causes, factors = get_demo()
+    ds, STEP_MAP, FIX_LIST, DEMO = "demo", CAUSE_STEP, FIXES, True
+
+
+def summ(bb, cc):
+    return summary(bb, cc, STEP_MAP)
+
+
+def fix(cc, cuts):
+    return apply_fixes(cc, cuts, FIX_LIST)
+
+
 causes = causes.set_axis(batches["Batch"].values)
 op_err = set(factors.loc[factors["Operator Error"] == "Yes", "Description"])
 
-# ---------- SIDEBAR ----------
-ui.sidebar_brand()
-pick = {}
-for col in ["Data type", "Product", "Operator", "Shift"]:
-    opts = sorted(batches[col].unique())
-    pick[col] = st.sidebar.multiselect(col, opts, default=opts)
+FILTERS = ["Data type", "Product", "Operator", "Shift"]
+OPTS = {col: sorted(batches[col].unique()) for col in FILTERS}
 days = sorted(batches["Day"].unique())
-d_from, d_to = st.sidebar.select_slider("Days", options=days, value=(days[0], days[-1]))
+
+
+def reset():
+    for col, opts in OPTS.items():
+        ss[f"f_{col}_{ds}"] = list(opts)
+    ss[f"f_days_{ds}"] = (days[0], days[-1])
+
+
+pick = {}
+with st.sidebar.expander("Filters", expanded=False):
+    for col in FILTERS:                                   # every list is chips now, like the mock
+        if len(OPTS[col]) < 2:                            # one value only (e.g. uploads with no Shift): no chips
+            pick[col] = OPTS[col]
+            continue
+        if hasattr(st, "pills"):
+            pick[col] = st.pills(col, OPTS[col], selection_mode="multi", default=OPTS[col], key=f"f_{col}_{ds}") or []
+        else:                                             # older Streamlit: normal multiselect
+            pick[col] = st.multiselect(col, OPTS[col], default=OPTS[col], key=f"f_{col}_{ds}")
+    if len(days) > 1:
+        d_from, d_to = st.select_slider("Days", options=days, value=(days[0], days[-1]), key=f"f_days_{ds}")
+    else:
+        d_from = d_to = days[0]
+    st.button("Reset filters", on_click=reset, key="reset_btn")
 
 mask = batches["Day"].between(d_from, d_to)
 for col, chosen in pick.items():
     mask &= batches[col].isin(chosen)
 b = batches[mask]
-c = causes.loc[b["Batch"].values]
+st.sidebar.markdown(f'<div style="border-top:1px solid rgba(255,255,255,.07);padding-top:12px;color:#6f78a0;font-size:12px;'
+                    f'display:flex;justify-content:space-between"><span>In view</span><span><b style="color:#fff;font-weight:400">'
+                    f'{len(b)}</b> of {len(batches)}</span></div>', unsafe_allow_html=True)
 
+for w in warnings:                            # data problems found while reading the upload
+    st.warning(w)
 if b.empty:                                   # never break on empty filters
     ui.header("No data", "Nothing matches.", "", "Add some filters back in the sidebar.")
     st.stop()
+c = causes.loc[b["Batch"].values]
 
-s = summary(b, c)
+s = summ(b, c)
 clock = b["Cycle min"].sum()
-ui.header(f"Soda line · {split_label(b)}", "Where does the time go?", "One clear bottleneck.",
-          f"{s['Downtime min']} of {clock:.0f} minutes lost to stops. Find them, rank the fixes, test one.")
+top = c.sum().sort_values(ascending=False)
+top = top[top > 0]
+share = 100 * top.iloc[:3].sum() / top.sum() if len(top) else 0
+
+ui.header(f"{ss.tab} · {len(b)} cases", f"{s['Top step']} is the bottleneck.", f"{s['Downtime min']:,.0f} min lost to stops.",
+          f"Fix this step first. The top three causes explain {share:.0f}% of the loss.")
+
 
 # ---------- KPI colours (docs/kpi_plan.md, A15) ----------
 def level(x, green, red):
     return "green" if x <= green else ("red" if x >= red else "amber")
 
+
+def per_day(bb):
+    return bb.groupby("Day").agg(wait=("Waiting min", "sum"), cyc=("Cycle min", "median"),
+                                 over=("Cycle min", lambda x: (x > LIMIT).sum()), rew=("Had rework", "sum"))
+
+
+if DEMO:
+    LIMIT, T_WAIT, T_CYC, T_REW = 133, (270, 468), (95, 119), (4, 8)
+else:                                         # no plant targets for uploads: lower/upper third of the full data (Assumed)
+    LIMIT = round(float(batches["Cycle min"].quantile(.9)))
+    full = per_day(batches)
+    third = lambda x: (round(float(x.quantile(1 / 3)), 1), round(float(x.quantile(2 / 3)), 1))
+    T_WAIT, T_CYC, T_REW = third(full["wait"]), third(batches["Cycle min"]), third(full["rew"])
 daily = b.groupby("Day").agg(wait=("Waiting min", "sum"), cyc=("Cycle min", "median"),
-                             over=("Cycle min", lambda x: (x > 133).sum()), rew=("Had rework", "sum"))
+                             over=("Cycle min", lambda x: (x > LIMIT).sum()), rew=("Had rework", "sum"))
 names = {"green": "Green", "amber": "Amber", "red": "Red"}
 backlog, rew_day = daily["wait"].median(), daily["rew"].median()
 red_days = int((daily["over"] >= 2).sum())
 
-tab1, tab2, tab3, tab4 = st.tabs(["Overview", "Causes", "Operator × cause", "What-if"])
+# the sidebar menu picks the section (replaces the old tab bar)
+TAB = ss.tab if ss.tab in ("Overview", "Causes", "Operator × cause", "What-if") else "Overview"
 
-with tab1:
+# ============================ OVERVIEW ============================
+if TAB == "Overview":
     ui.kpi_row([
-        dict(label="Backlog · waiting min/day", value=backlog, unit="median day",
-             color=level(backlog, 270, 468), note=names[level(backlog, 270, 468)]),
-        dict(label="Median cycle", value=s["Median cycle"], unit="min",
-             color=level(s["Median cycle"], 95, 119), note=names[level(s["Median cycle"], 95, 119)]),
-        dict(label="Overdue · over 133 min", value=int((b["Cycle min"] > 133).sum()), unit=f"of {len(b)}",
+        dict(label="Backlog · waiting min/day", value=backlog, unit="median day", spark=list(daily["wait"]),
+             color=level(backlog, *T_WAIT), note=names[level(backlog, *T_WAIT)]),
+        dict(label="Median cycle", value=s["Median cycle"], unit="min", spark=list(daily["cyc"]),
+             color=level(s["Median cycle"], *T_CYC), note=names[level(s["Median cycle"], *T_CYC)]),
+        dict(label=f"Overdue · over {LIMIT} min", value=int((b["Cycle min"] > LIMIT).sum()), unit=f"of {len(b)}", spark=list(daily["over"]),
              color="red" if red_days else "green", note=f"Red on {red_days} of {len(daily)} days"),
-        dict(label="Rework batches/day", value=rew_day, unit="median day",
-             color=level(rew_day, 4, 8), note=names[level(rew_day, 4, 8)]),
+        dict(label="Rework batches/day", value=rew_day, unit="median day", spark=list(daily["rew"]),
+             color=level(rew_day, *T_REW), note=names[level(rew_day, *T_REW)]),
     ])
-    top = c.sum().sort_values(ascending=False)
-    top = top[top > 0]
-    share = 100 * top.iloc[:3].sum() / top.sum()
-    p1 = summary(b, apply_fixes(c, {"Operator training": 0.20, "Inventory reorder": 0.46}))
-    ui.row(ui.dial(100 * (1 - s["Downtime min"] / clock), "Line efficiency", f"n = {len(b)}"),
+    P1 = {"Operator training": 0.20, "Inventory reorder": 0.46} if DEMO else {f"Cut {k}": 0.20 for k in top.index[:2]}
+    p1 = summ(b, fix(c, P1))
+    g = b.groupby("Day")["Cycle min"]
+    ui.row(ui.gauge(100 * (1 - s["Downtime min"] / clock), "Line efficiency", f"n = {len(b)}"),
+           ui.ribbon([day_label(d) for d in daily.index], list(g.quantile(.25)), list(g.median()), list(g.quantile(.90)), LIMIT),
+           ui.big_result("Extra batches · Phase 1 (likely)", p1["Extra batches"], 1, "Training + inventory reorder" if DEMO else "Top 2 causes cut 20% (Assumed)",
+                         f"Downtime {s['Downtime min']:,.0f} → {p1['Downtime min']:,.0f} min<br>P90 {s['P90 cycle']} → {p1['P90 cycle']} min<br>{p1['Top step']} still the bottleneck"),
+           cols="290px minmax(0,1fr) 270px")
+    ui.row(ui.calendar([day_label(d) for d in daily.index], list(daily["wait"]), *T_WAIT),
            ui.bars("Top causes · minutes lost", f"Top 3 = {share:.1f}%", list(top.items())[:8]),
-           ui.big_result("Extra batches · Phase 1 (likely)", p1["Extra batches"], 1, "Training + inventory reorder",
-                         f"P90 {s['P90 cycle']} → {p1['P90 cycle']} min · {p1['Top step']} still the bottleneck"),
-           cols="270px minmax(0,1.4fr) 300px")
+           cols="minmax(0,1.25fr) minmax(0,1fr)")
 
-with tab2:
-    df = top.rename("Minutes").to_frame()
-    df["Cum %"] = (100 * df["Minutes"].cumsum() / df["Minutes"].sum()).round(1)
-    df["Operator error"] = ["Yes" if x in op_err else "No" for x in df.index]
+# ============================ CAUSES ============================
+if TAB == "Causes":
+    ui._h(ui.pareto([(n, float(v), n in op_err) for n, v in list(top.items())[:8]]))
     with st.container(border=True):
-        st.plotly_chart(ui.dark(px.bar(df, y="Minutes", color="Operator error",
-                                       title=f"Pareto of causes ({split_label(b)})")), width="stretch")
-    with st.container(border=True):
-        cause = st.selectbox("Drill down: pick a cause", list(df.index))
+        cause = st.selectbox("Drill down: pick a cause", list(top.index))
         hit = b[c[cause].to_numpy() > 0].assign(**{f"{cause} min": c.loc[c[cause] > 0, cause].values})
         st.write(f"{len(hit)} of {len(b)} batches had {cause}.")
-        st.dataframe(hit[["Batch", "Data type", "Day", "Product", "Operator", "Shift", f"{cause} min", "Cycle min"]],
-                     width="stretch", hide_index=True)
+        st.dataframe(hit[["Batch", "Data type", "Day", "Product", "Operator", "Shift", f"{cause} min", "Cycle min"]]
+                     .sort_values(f"{cause} min", ascending=False), width="stretch", hide_index=True)
 
-with tab3:
-    with st.container(border=True):
-        per = st.radio("Show", ["Total minutes", "Minutes per batch"], horizontal=True)
-        g = c.groupby(b["Operator"].values)
-        heat = g.sum() if per == "Total minutes" else g.mean().round(1)
-        heat = heat.loc[:, heat.sum() > 0]
-        fig = px.imshow(heat, text_auto=True, aspect="auto", title="Operator × cause (linked to, not caused by: A5)",
-                        color_continuous_scale=["#0b1024", "#1d36c9", "#5b7cff", "#cfd8ff"])
-        st.plotly_chart(ui.dark(fig, 460), width="stretch")
-        st.caption("Batches per operator: " + ", ".join(f"{o} {n}" for o, n in b["Operator"].value_counts().items()))
+# ============================ OPERATOR × CAUSE ============================
+if TAB == "Operator × cause":
+    grp = b["Operator"].values
+    tot_op = c.groupby(grp).sum()                      # minutes per operator per cause
+    n_op = b["Operator"].value_counts()
+    per_op = tot_op.div(n_op.reindex(tot_op.index), axis=0)          # minutes per batch
+    team = c.mean()                                                  # team minutes per batch, per cause
+    keep = [x for x in top.index if x in per_op.columns][:7]
+    vs = (per_op[keep] / team[keep].replace(0, float("nan")) - 1) * 100   # % above / below the team
+    lost = per_op.sum(axis=1)
+    team_lost = c.sum(axis=1).mean()
+    ui.op_cards([dict(name=o, batches=int(n_op[o]), per=float(lost[o]), vs=(lost[o] / team_lost - 1) * 100 if team_lost else 0)
+                 for o in tot_op.index])
+    ok = vs.loc[[o for o in vs.index if n_op[o] >= 10]]              # ignore operators with very few batches
+    if ok.notna().any().any():
+        o, k = ok.stack().idxmax()
+        if ok.loc[o, k] > 0:
+            ui.callout(f"<b style='font-weight:500'>Standout:</b> {ui.esc(o)} on {ui.esc(k)}, {ok.loc[o, k]:+.0f}% vs team. "
+                       "A pointer worth checking, not proof of cause (A5).")
+    mode = st.radio("Show", ["Total minutes", "Per batch", "Vs team"], index=2, horizontal=True, label_visibility="collapsed")
+    if mode == "Total minutes":
+        m, div, scale, fmt = tot_op[keep], False, float(tot_op[keep].to_numpy().max()), (lambda v: f"{v:.0f}")
+    elif mode == "Per batch":
+        m, div, scale, fmt = per_op[keep].round(1), False, float(per_op[keep].to_numpy().max()), (lambda v: f"{v:.1f}")
+    else:
+        m, div, scale, fmt = vs, True, 100.0, (lambda v: f"{v:+.0f}%")
+    cells = [[None if v != v else float(v) for v in m.loc[o]] for o in m.index]
+    ui._h(f'<div class="glass" style="margin-top:6px"><div class="lbl">Operator × cause</div>'
+          f'<div style="font-size:13px;color:#8a93bd;margin:4px 0 14px">'
+          f'{"Red means more lost time than the team, green means less" if div else "Darker blue means more minutes"}. '
+          f'Linked to, not caused by (A5).</div>{ui.heat(list(m.index), keep, cells, div, fmt, scale)}</div>')
 
-with tab4:
+# ============================ WHAT-IF ============================
+if TAB == "What-if":
     left, right = st.columns([1, 1], gap="medium")
     with left:
         with st.container(border=True):
             preset = st.radio("Start sliders at (A14 v2)", CASES, index=1, horizontal=True)
             i = CASES.index(preset)
             cuts = {}
-            for fix, (cols, three) in FIXES.items():
-                on = st.toggle(fix, value=fix in ("Operator training", "Inventory reorder"), key=f"on_{fix}")
+            ON = ("Operator training", "Inventory reorder") if DEMO else tuple(f"Cut {k}" for k in top.index[:2])
+            for name, (cols, three) in FIX_LIST.items():
+                on = st.toggle(name, value=name in ON, key=f"on_{name}_{ds}")
                 pct = st.slider(f"cut % · {', '.join(cols)}", 0, 90, int(round(three[i] * 100)),
-                                key=f"{fix}_{preset}", disabled=not on)
+                                key=f"{name}_{preset}_{ds}", disabled=not on)
                 if on:
-                    cuts[fix] = pct / 100
-    after = summary(b, apply_fixes(c, cuts))
+                    cuts[name] = pct / 100
+    after = summ(b, fix(c, cuts))
     with right:
         ui._h(ui.big_result("Extra batches", after["Extra batches"], 1, f"{len(cuts)} fix(es) on",
                             f"Bottleneck after: {after['Top step']} ({after['Top step min']} min)", d=0))
         ui.kpi_row([
             dict(label="Downtime", value=after["Downtime min"], unit="min", color="blue",
-                 note=f"{after['Downtime min'] - s['Downtime min']} min"),
+                 note=f"{after['Downtime min'] - s['Downtime min']:+,.0f} min"),
             dict(label="P90 cycle", value=after["P90 cycle"], dec=1, unit="min", color="blue",
                  note=f"{after['P90 cycle'] - s['P90 cycle']:+.1f} min"),
         ])
@@ -136,5 +313,7 @@ with tab4:
                         dict(label="After fixes", value=then, pre="₹", unit="", color="green",
                              note=f"saves ₹{now - then:,.0f}")])
 
-ui.foot(f"{split_label(b)} · Hypothesis until a 2-week pilot · cut % sourced (A14 v2) · step mapping assumed (A8) · "
-        "wages only, real loss needs profit per batch")
+ui.foot(f"{split_label(b)} · Hypothesis until a 2-week pilot · "
+        + ("cut % sourced (A14 v2) · step mapping assumed (A8) · " if DEMO else
+           "your data · cut % assumed 30/20/10 · KPI limits = your data's thirds (assumed) · ")
+        + "wages only, real loss needs profit per batch")

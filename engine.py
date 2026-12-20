@@ -19,19 +19,30 @@ FIXES = {
 CASES = ["Best", "Likely", "Worst"]
 
 
-def apply_fixes(causes, cuts):
+def generic_fixes(cause_names, three=(0.30, 0.20, 0.10)):
+    """Uploaded data has its own causes, so each cause gets its own fix: 'Cut <cause>'.
+    Best/likely/worst cut is ASSUMED (30/20/10 %) until a pilot measures it."""
+    return {f"Cut {c}": ([c], three) for c in cause_names}
+
+
+def apply_fixes(causes, cuts, fixes=None):
     """cuts = {"Operator training": 0.20, ...}. Returns the cause minutes left.
-    Two fixes on one cause multiply on what's left (never add)."""
+    Two fixes on one cause multiply on what's left (never add).
+    fixes = the fix list to use (soda FIXES by default, generic_fixes() for uploads)."""
+    fixes = FIXES if fixes is None else fixes
     left = causes.copy().astype(float)
     for fix, cut in cuts.items():
-        cols = [c for c in FIXES[fix][0] if c in left.columns]   # skip causes not in this data
+        cols = [c for c in fixes[fix][0] if c in left.columns]   # skip causes not in this data
         cut = min(max(float(cut), 0.0), 1.0)                     # slider safety: 0 to 100 %
         left[cols] = left[cols] * (1 - cut)
     return left
 
 
-def summary(batches, cause_min):
-    """Result numbers for one set of batches + their cause minutes."""
+def summary(batches, cause_min, cause_step=None):
+    """Result numbers for one set of batches + their cause minutes.
+    cause_step = which process step each cause belongs to (soda CAUSE_STEP by default).
+    A cause missing from it counts as its own step."""
+    cause_step = CAUSE_STEP if cause_step is None else cause_step
     n = len(batches)
     if n == 0:
         return None
@@ -40,7 +51,7 @@ def summary(batches, cause_min):
     cycle = batches["Min batch time"].to_numpy() + cause_min.sum(axis=1).to_numpy()
     cycle = pd.Series(cycle)
     possible = clock / cycle.mean()
-    by_step = cause_min.sum().groupby(CAUSE_STEP).sum()
+    by_step = cause_min.sum().groupby(lambda c: cause_step.get(c, c)).sum()
     return {
         "Batches": n,
         "Downtime min": round(cause_min.to_numpy().sum()),
