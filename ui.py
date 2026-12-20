@@ -11,7 +11,7 @@ from PIL import Image, ImageChops
 # ---------- brand ----------
 APP_NAME = "Opsight"
 TAGLINE = "Find the bottleneck. Fix what matters."
-LOGO_FILE = Path(__file__).parent / "assets" / "opsight_full.webp"   # your Gemini logo
+LOGO_FILE = sorted((Path(__file__).parent / "assets").glob("*.png"))[0]   # the logo PNG in assets/ (any name)
 
 
 def _see_through(im):
@@ -25,8 +25,16 @@ def _see_through(im):
 
 
 _full = Image.open(LOGO_FILE)
-ICON = _see_through(_full.crop((245, 231, 485, 471))).resize((128, 128), Image.LANCZOS)    # browser tab icon
-_word = _see_through(_full.crop((235, 240, 1140, 450))).resize((452, 105), Image.LANCZOS)  # ring + "Opsight"
+_W, _H = _full.size
+
+
+def _box(l, t, r, b):
+    """Crop box measured on the 1672 x 941 logo, scaled to the real size."""
+    return (int(l * _W / 1672), int(t * _H / 941), int(r * _W / 1672), int(b * _H / 941))
+
+
+ICON = _see_through(_full.crop(_box(305, 300, 600, 595))).resize((128, 128), Image.LANCZOS)    # ring only, square (tab icon)
+_word = _see_through(_full.crop(_box(300, 310, 1415, 580))).resize((452, 109), Image.LANCZOS)  # ring + "Opsight"
 _buf = BytesIO()
 _word.save(_buf, format="PNG")
 LOGO_HTML = (f'<img src="data:image/png;base64,{base64.b64encode(_buf.getvalue()).decode()}" '
@@ -37,7 +45,6 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap');
 @property --n { syntax: '<integer>'; initial-value: 0; inherits: false; }
 html, body, .stApp, [class*="st-"] { font-family: 'Outfit', sans-serif; }
-[data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded' !important; }
 .stApp { background: #05070f; color: #e8ecff; }
 header[data-testid="stHeader"] { background: transparent; }
 .orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -110,11 +117,12 @@ def _h(html, where=st):
 def inject():
     _h(CSS)
 
+
 def num(value, decimals=0):
-    """A number that counts up. Rounds FIRST, then splits (16.96 -> 17.0)."""
-    s = f"{abs(value):.{decimals}f}"
-    whole, _, frac = s.partition(".")
-    sign = "-" if value < 0 and float(s) != 0 else ""
+    """A number that counts up. 16.5 -> '16' counts up, '.5' stays."""
+    whole = int(abs(value))
+    sign = "-" if value < 0 else ""
+    frac = f"{abs(value):.{decimals}f}".split(".")[1] if decimals else ""
     return f'{sign}<span class="count" style="--to:{whole}"></span>{"." + frac if frac else ""}'
 
 

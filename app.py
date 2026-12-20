@@ -9,6 +9,7 @@ from engine import FIXES, CASES, apply_fixes, summary, idle_cost
 import ui
 
 st.set_page_config(page_title=ui.APP_NAME, page_icon=ui.ICON, layout="wide")
+ui.inject()
 
 
 @st.cache_data
