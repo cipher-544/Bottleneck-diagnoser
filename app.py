@@ -8,8 +8,7 @@ from combined import load, split_label
 from engine import FIXES, CASES, apply_fixes, summary, idle_cost
 import ui
 
-st.set_page_config(page_title=ui.APP_NAME, page_icon="⬢", layout="wide")
-ui.inject()
+st.set_page_config(page_title=ui.APP_NAME, page_icon=ui.ICON, layout="wide")
 
 
 @st.cache_data

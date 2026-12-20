@@ -3,12 +3,34 @@ app.py = what to show, ui.py = how it looks. Animations are pure CSS, so they re
 """
 import streamlit as st
 
-# ---------- change these when you pick a name and logo ----------
-APP_NAME = "Diagnoser"
+import base64
+from io import BytesIO
+from pathlib import Path
+from PIL import Image, ImageChops
+
+# ---------- brand ----------
+APP_NAME = "Opsight"
 TAGLINE = "Find the bottleneck. Fix what matters."
-LOGO_SVG = """<svg width="30" height="34" viewBox="0 0 30 34"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#7d95ff"/><stop offset="1" stop-color="#1d36c9"/></linearGradient></defs>
-<polygon points="15,1 29,9 29,25 15,33 1,25 1,9" fill="url(#lg)"/></svg>"""
+LOGO_FILE = Path(__file__).parent / "assets" / "opsight_full.webp"   # your Gemini logo
+
+
+def _see_through(im):
+    """Black background -> clear, bright logo -> solid, so it sits on any dark page."""
+    im = im.convert("RGB")
+    r, g, b = im.split()
+    a = ImageChops.lighter(ImageChops.lighter(r, g), b)               # brightness of each pixel
+    a = a.point(lambda v: 0 if v < 28 else min(255, int((v - 28) * 1.6)))
+    im.putalpha(a)
+    return im
+
+
+_full = Image.open(LOGO_FILE)
+ICON = _see_through(_full.crop((245, 231, 485, 471))).resize((128, 128), Image.LANCZOS)    # browser tab icon
+_word = _see_through(_full.crop((235, 240, 1140, 450))).resize((452, 105), Image.LANCZOS)  # ring + "Opsight"
+_buf = BytesIO()
+_word.save(_buf, format="PNG")
+LOGO_HTML = (f'<img src="data:image/png;base64,{base64.b64encode(_buf.getvalue()).decode()}" '
+             f'alt="{APP_NAME}" style="width:100%;max-width:220px">')
 
 CSS = """
 <style>
@@ -97,8 +119,8 @@ def num(value, decimals=0):
 
 
 def sidebar_brand():
-    _h(f'<div style="display:flex;gap:10px;align-items:center;font-size:20px;font-weight:500;margin:4px 0 6px">'
-       f'{LOGO_SVG}{APP_NAME}</div><div style="color:#6f78a0;font-size:12px">{TAGLINE}</div>', st.sidebar)
+    _h(f'<div style="margin:4px 0 6px">{LOGO_HTML}</div>'
+       f'<div style="color:#6f78a0;font-size:12px">{TAGLINE}</div>', st.sidebar)
 
 
 def header(eyebrow, title, grey, sub):
