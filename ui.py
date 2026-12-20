@@ -104,6 +104,22 @@ button[role="tab"][aria-selected="true"] p { color: #05070f !important; }
 .dial circle.p { animation: dial 2s cubic-bezier(.2,.8,.2,1) both; filter: drop-shadow(0 0 8px #5574ff); }
 @keyframes dial { from { stroke-dashoffset: 578; } }
 .foot { color: #4f5780; font-size: 11.5px; margin-top: 18px; }
+/* fix: icon names showing as text (keyboard_double_arrow_left) */
+[data-testid="stIconMaterial"], .material-symbols-rounded { font-family: 'Material Symbols Rounded' !important; }
+/* left panel: compact, small uppercase labels, small chips */
+[data-testid="stSidebarContent"] { overflow-x: hidden; padding: 0 8px; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { font-size: 10.5px !important; letter-spacing: 1.6px; text-transform: uppercase; color: #7d95ff !important; }
+[data-testid="stSidebar"] [data-baseweb="tag"] { height: 24px !important; margin: 2px 3px !important; padding: 0 4px 0 9px !important; }
+[data-testid="stSidebar"] [data-baseweb="tag"] span { font-size: 12px !important; }
+[data-testid="stSidebar"] [data-baseweb="select"] > div { min-height: 38px; padding: 3px 2px !important; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 10px; }
+/* tabs: one wide pill bar, each tab gets equal space */
+[data-testid="stTabs"] [role="tablist"] { width: 100% !important; display: flex !important; gap: 6px; background: rgba(255,255,255,.05) !important;
+  border: 1px solid rgba(255,255,255,.10); border-radius: 30px; padding: 6px !important; }
+[data-testid="stTabs"] button[role="tab"] { flex: 1 1 0; justify-content: center; padding: 12px 20px !important; border-radius: 24px !important; background: transparent; }
+[data-testid="stTabs"] button[role="tab"] p { font-size: 15px !important; font-weight: 500; color: #b8c0e6 !important; }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { background: #fff !important; box-shadow: 0 0 24px rgba(109,136,255,.45); }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p { color: #05070f !important; }
 </style>
 <div class="orbs"><span></span><span></span><span></span></div>
 """
