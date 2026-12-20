@@ -226,7 +226,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 1
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 44%, transparent 56%, transparent 100%); mask-image: linear-gradient(90deg, #000 0%, #000 44%, transparent 56%, transparent 100%);
   -webkit-mask-size: 260% 100%; mask-size: 260% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   animation: ires 1.8s cubic-bezier(.2,.8,.2,1) .2s both, isweep 2.8s cubic-bezier(.5,0,.2,1) .4s both; }
-@keyframes ires { from { opacity: 0; filter: blur(8px) brightness(1.4); transform: scale(1.03) translateZ(0); } to { opacity: 1; filter: none; transform: translateZ(0); } }
+@keyframes ires { from { opacity: 0; filter: blur(4px) brightness(1.2); transform: scale(1.03) translateZ(0); } to { opacity: 1; filter: none; transform: translateZ(0); } }
 @keyframes isweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 .iorb { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; overflow: visible; }
 .itrace { fill: none; stroke: #9fb2ff; stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0;
@@ -308,9 +308,14 @@ def sidebar_brand():
        f'<div class="sb-tag">Find the bottleneck. Fix what matters.</div>', st.sidebar)
 
 
-NAV = [("Home", ":material/home:", None), ("Overview", ":material/dashboard:", "Overview"),
-       ("Causes", ":material/bar_chart:", "Causes"), ("Operators", ":material/groups:", "Operator × cause"),
-       ("Fix simulator", ":material/tune:", "What-if")]
+NAV = [
+    ("Home", ":material/home:", None),
+    ("Overview", ":material/dashboard:", "Overview"),
+    ("Causes", ":material/bar_chart:", "Causes"),
+    ("Operators", ":material/groups:", "Operator × cause"),
+    ("Fix simulator", ":material/tune:", "What-if"),
+    ("New problem", ":material/lightbulb:", "New problem"),
+]
 
 
 def sidebar_nav(active, on_click):
