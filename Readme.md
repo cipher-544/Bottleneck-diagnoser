@@ -7,7 +7,7 @@ Track: AI Operations Bottleneck Diagnoser.
 **Core question:** which 1-2 fixes give this line the most extra batches in the same clock time?
 **Answer (Hypothesis until a 2-week pilot):** operator training + inventory reorder, about **+16.5 extra batches** (likely case; range 9.1 to 24.4), n = 236. Bottleneck step: **Filling and capping** (4025 of 8018 downtime min).
 
-**Live app:** PASTE-YOUR-STREAMLIT-LINK-HERE
+**Live app:** https://bottleneck-diagnoser.streamlit.app/
 
 ## The data: one sample, always shown as a split
 
