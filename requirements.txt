@@ -36,3 +36,4 @@ uvicorn==0.56.0
 watchdog==7.1.1
 websockets==17.4
 matplotlib==3.11.2
+requests 

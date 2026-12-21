@@ -219,7 +219,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 1
 .intro { position: fixed; inset: 0; z-index: 999999; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center;
   animation: iout .9s cubic-bezier(.4,0,.2,1) 6.6s forwards; }
 @keyframes iout { to { opacity: 0; visibility: hidden; transform: scale(1.05); filter: blur(10px); } }
-.iwrap { position: relative; width: min(100vw, 177.78vh, var(--maxw)); aspect-ratio: 1672 / 941; }
+.iwrap { position: relative; width: min(100vw, var(--fit), var(--maxw)); aspect-ratio: var(--ar); }
 .icomet { opacity: 0; animation: iword .4s ease 3s forwards; }
 .isplash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: auto;
   backface-visibility: hidden; transform: translateZ(0); will-change: opacity, transform;
@@ -252,7 +252,7 @@ _ORB = "M164 438 a692 184 0 1 0 1384 0 a692 184 0 1 0 -1384 0"
 _STAR = "M0-30 C3-10 10-3 30 0 C10 3 3 10 0 30 C-3 10 -10 3 -30 0 C-10 -3 -3 -10 0 -30Z"
 INTRO = f"""
 <style>header[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stSidebar"]{{animation:ihide 7.5s step-end both}}@keyframes ihide{{0%{{visibility:hidden}}100%{{visibility:visible}}}}</style>
-<div class="intro"><div class="iwrap" style="--maxw:{_SPLASH_W}px">
+<div class="intro"><div class="iwrap" style="--maxw:{_SPLASH_W}px;--ar:{_W} / {_H};--fit:{100 * _W / _H:.2f}vh">
  <img class="isplash" src="{SPLASH_SRC}" alt="{APP_NAME}">
  <svg class="iorb" viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg"><defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
   <g transform="rotate(-24 856 438)">
@@ -308,14 +308,9 @@ def sidebar_brand():
        f'<div class="sb-tag">Find the bottleneck. Fix what matters.</div>', st.sidebar)
 
 
-NAV = [
-    ("Home", ":material/home:", None),
-    ("Overview", ":material/dashboard:", "Overview"),
-    ("Causes", ":material/bar_chart:", "Causes"),
-    ("Operators", ":material/groups:", "Operator × cause"),
-    ("Fix simulator", ":material/tune:", "What-if"),
-    ("New problem", ":material/lightbulb:", "New problem"),
-]
+NAV = [("Home", ":material/home:", None), ("Overview", ":material/dashboard:", "Overview"),
+       ("Causes", ":material/bar_chart:", "Causes"), ("Operators", ":material/groups:", "Operator × cause"),
+       ("Fix simulator", ":material/tune:", "What-if"), ("New problem", ":material/lightbulb:", "New problem")]
 
 
 def sidebar_nav(active, on_click):
