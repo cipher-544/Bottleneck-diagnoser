@@ -10,6 +10,7 @@ from engine import FIXES, CASES, apply_fixes, summary, idle_cost, generic_fixes
 from combined import CAUSE_STEP
 import ai_helper
 import dataset
+from fishbone_chart import fishbone
 import ui
 
 st.set_page_config(page_title=ui.APP_NAME, page_icon=ui.ICON, layout="wide")
@@ -18,6 +19,8 @@ ui.inject()
 ss = st.session_state
 ss.setdefault("page", "home")            # "home" or "dash"
 ss.setdefault("tab", "Overview")
+ss.setdefault("src", "Demo (soda line)")   # chosen in the Data source popup
+ss.setdefault("chat", [])                  # Ask AI history: (role, text)
 if not ss.get("seen_intro"):             # the splash plays once per visit
     ss.seen_intro = True
     ui.intro()
@@ -72,16 +75,30 @@ def match_columns(df, ds):
     ui.header("Your data", "Match your columns.", f"{len(df)} rows, {len(df.columns)} columns.",
               "I guessed each one. Fix anything wrong, then press Use this data.")
     st.dataframe(df.head(5), hide_index=True, width="stretch")
+    if st.button("Ask AI to match columns", icon=":material/auto_awesome:", key=f"aim_btn_{ds}"):
+        with st.spinner("Matching..."):
+            m = ai_helper.match_columns(df, {r: lab for r, (lab, _) in dataset.ROLES.items()}, ai_helper.get_key())
+        if m:
+            num_ok = lambda col: pd.to_numeric(df[col], errors="coerce").notna().mean() > 0.9
+            r_ok = {r: col for r, col in m[0].items() if r not in dataset.NUMBER_ROLES or num_ok(col)}
+            ss[f"aim_{ds}"] = (r_ok, [col for col in m[1] if num_ok(col)])
+            ss[f"aim_v_{ds}"] = ss.get(f"aim_v_{ds}", 0) + 1
+        else:
+            st.info("No AI key or no answer, so the normal guess stays.")
+    if ss.get(f"aim_{ds}"):
+        g = {"roles": ss[f"aim_{ds}"][0], "causes": ss[f"aim_{ds}"][1]}
+        st.caption("AI suggestion loaded (Hypothesis). Check every box before you press Use this data.")
+    v = ss.get(f"aim_v_{ds}", 0)
     cols = [dataset.NONE] + list(df.columns)
     roles, left, right = {}, *st.columns(2)
     for i, (role, (label, _)) in enumerate(dataset.ROLES.items()):
         pre = g["roles"].get(role)
         roles[role] = (left if i % 2 == 0 else right).selectbox(
-            label, cols, index=cols.index(pre) if pre in cols else 0, key=f"r_{role}_{ds}")
+            label, cols, index=cols.index(pre) if pre in cols else 0, key=f"r_{role}_{ds}_{v}")
     numeric = [c for c in df.columns if pd.to_numeric(df[c], errors="coerce").notna().mean() > 0.9]
     picked = set(roles.values())
     cause_cols = st.multiselect("Delay-cause columns (minutes lost to each cause)", numeric,
-                                default=[c for c in g["causes"] if c in numeric and c not in picked], key=f"cc_{ds}")
+                                default=[c for c in g["causes"] if c in numeric and c not in picked], key=f"cc_{ds}_{v}")
     st.caption("Optional: group causes into process steps, so Opsight can name the bottleneck step. "
                "Leave a step the same as its cause to treat each cause as its own step.")
     steps = st.data_editor(pd.DataFrame({"Cause": cause_cols, "Process step": cause_cols}),
@@ -104,10 +121,40 @@ ui.sidebar_brand()
 ui.sidebar_nav(ss.tab, go)
 
 
+@st.dialog("Data source")
+def data_dialog():
+    """Popup: pick demo or your own file. The file is kept in session state, so it stays after the popup closes."""
+    opts = ["Demo (soda line)", "My file"]
+    choice = st.radio("Data", opts, index=opts.index(ss.src), horizontal=True, label_visibility="collapsed")
+    f = None
+    if choice == "My file":
+        f = st.file_uploader("CSV or Excel, one row per case", type=["csv", "xlsx", "xls"], key="upload")
+        if ss.get("up_name"):
+            st.caption(f"Loaded now: {ss.up_name}")
+    a, b2 = st.columns(2)
+    if a.button("Use this data", type="primary", width="stretch"):
+        if choice == "My file" and f is None and not ss.get("up_bytes"):
+            st.warning("Pick a file first.")
+            return
+        if f is not None:
+            ss.up_bytes, ss.up_name, ss.mapped = f.getvalue(), f.name, None
+        ss.src = choice
+        st.rerun()
+    if choice == "My file" and ss.get("mapped") and b2.button("Change column matching", width="stretch"):
+        ss.mapped = None
+        st.rerun()
+
+
+st.sidebar.button(f"Data source · {'Demo' if ss.src.startswith('Demo') else ss.get('up_name', 'My file')}",
+                  icon=":material/database:", key="data_btn", on_click=lambda: ss.update(open_data=True), width="stretch")
+if ss.pop("open_data", False):
+    data_dialog()
+
+
 def new_problem():
-    """AI tab: the user types any slow process, AI drafts steps, causes and data to collect (all Hypothesis)."""
+    """AI page: the user types any slow process. AI drafts steps, causes, an as-is map and a data template (all Hypothesis)."""
     ui.header("New problem", "Any process.", "Drafted in seconds.",
-              "Describe a slow process. Opsight drafts the steps, likely causes and the data to collect. Everything is a hypothesis.")
+              "Describe a slow process. Opsight drafts the steps, likely causes, an as-is map and a data template. Everything is a hypothesis.")
     with st.container(border=True):
         q = st.text_area("Describe the slow process", placeholder="Mess queue is slow at lunch", key="np_q", height=110)
         asked = st.button("Draft a plan", type="primary", key="np_go")
@@ -115,32 +162,36 @@ def new_problem():
         st.warning("Type the problem first.")
     elif asked:
         with st.spinner("Drafting..."):
-            ss.np_out = ai_helper.draft(q.strip(), ai_helper.get_key())
-    if ss.get("np_out"):
-        text, used_ai = ss.np_out
+            ss.np_plan = ai_helper.draft_plan(q.strip(), ai_helper.get_key())
+    if ss.get("np_plan"):
+        plan, used_ai = ss.np_plan
         with st.container(border=True):
-            st.markdown(text)
-            st.caption("AI draft · Hypothesis: check every line before you rely on it" if used_ai
-                       else "Template (no AI key) · Hypothesis")
-    ui.foot("AI drafts are hypotheses, never facts. Collect the data, then load it in Overview to find the real bottleneck.")
+            st.markdown(f"**{plan['title']}** · Hypothesis")
+            st.caption(f"Start: {plan['start']} · End: {plan['end']} · Unit of work: {plan['unit']}")
+            st.graphviz_chart(ai_helper.plan_dot(plan), width="stretch")
+            st.caption("As-is map (draft). Red notes = likely delay causes. "
+                       + (f"Rework loop: {plan['rework']}" if plan["rework"] else ""))
+        with st.container(border=True):
+            st.markdown("**How to collect the data**")
+            st.markdown("\n".join(f"- {t}" for t in plan["collect"]))
+            st.download_button("Download data template (CSV)", ai_helper.plan_csv(plan), "opsight_template.csv", "text/csv",
+                               icon=":material/download:")
+            st.caption("Fill one row per case, then press Data source in the sidebar and upload it. The columns match automatically.")
+        st.caption("AI draft · check every line before you rely on it" if used_ai else "Template (no AI key) · Hypothesis")
+    ui.foot("AI drafts are hypotheses, never facts. Collect the data, then load it to find the real bottleneck.")
     st.stop()
 
 
 if ss.tab == "New problem":
     new_problem()
-with st.sidebar.expander("Data source", expanded=False):
-    src = st.radio("Data", ["Demo (soda line)", "My file"], key="src", label_visibility="collapsed")
-    up = st.file_uploader("CSV or Excel, one row per case", type=["csv", "xlsx", "xls"], key="upload") if src == "My file" else None
-    if up is not None and ss.get("mapped"):
-        st.button("Change column matching", on_click=lambda: ss.update(mapped=None), key="rematch")
 
 warnings = []
-if src == "My file":
-    if up is None:
-        ui.header("Your data", "Upload a file.", "", "Open Data source in the sidebar and drop a CSV or Excel file. One row = one case.")
+if ss.src == "My file":
+    if not ss.get("up_bytes"):
+        ui.header("Your data", "Upload a file.", "", "Press Data source in the sidebar and drop a CSV or Excel file. One row = one case.")
         st.stop()
-    raw_df = get_file(up.getvalue(), up.name)
-    ds = f"{up.name}-{len(raw_df)}-{len(raw_df.columns)}"
+    raw_df = get_file(ss.up_bytes, ss.up_name)
+    ds = f"{ss.up_name}-{len(raw_df)}-{len(raw_df.columns)}"
     if ss.get("mapped") != ds:
         match_columns(raw_df, ds)
     batches, causes, factors, warnings = dataset.build(raw_df, ss.roles, ss.cause_cols)
@@ -212,6 +263,22 @@ share = 100 * top.iloc[:3].sum() / top.sum() if len(top) else 0
 ui.header(f"{ss.tab} · {len(b)} cases", f"{s['Top step']} is the bottleneck.", f"{s['Downtime min']:,.0f} min lost to stops.",
           f"Fix this step first. The top three causes explain {share:.0f}% of the loss.")
 
+# ---------- facts: the ONLY numbers the AI may use (all from engine/summary above) ----------
+FACTS = {
+    "Data": split_label(b), "Cases in view": len(b), "Clock minutes": round(float(clock)),
+    "Downtime minutes": round(float(s["Downtime min"])), "Line efficiency %": round(100 * (1 - s["Downtime min"] / clock), 1),
+    "Median cycle min": s["Median cycle"], "P90 cycle min": s["P90 cycle"],
+    "Bottleneck step": s["Top step"], "Bottleneck step minutes": s["Top step min"],
+    "Top cause": top.index[0] if len(top) else "-", "Top 3 causes share %": round(share, 1),
+    "Cause minutes (cases hit)": {k: f"{v:.0f} min ({int((c[k] > 0).sum())} of {len(b)} cases)" for k, v in top.items()},
+    "Downtime minutes by operator": {k: round(float(v)) for k, v in c.groupby(b["Operator"].values).sum().sum(axis=1).items()},
+    "Cases by operator": {k: int(v) for k, v in b["Operator"].value_counts().items()},
+}
+_, rep_c, info = st.columns([13, 1, 1])
+if ss.tab == "Overview":                    # executive summary lives on Overview only
+    rep_c.button("", icon=":material/description:", key="sum_btn", help="Executive summary (AI)", on_click=lambda: ss.update(open_sum=True))
+info.button("", icon=":material/info:", key="info_btn", help="Explain this page (AI)", on_click=lambda: ss.update(open_info=True))
+
 
 # ---------- KPI colours (docs/kpi_plan.md, A15) ----------
 def level(x, green, red):
@@ -237,7 +304,7 @@ backlog, rew_day = daily["wait"].median(), daily["rew"].median()
 red_days = int((daily["over"] >= 2).sum())
 
 # the sidebar menu picks the section (replaces the old tab bar)
-TAB = ss.tab if ss.tab in ("Overview", "Causes", "Operator × cause", "What-if", "New problem") else "Overview"
+TAB = ss.tab if ss.tab in ("Overview", "Causes", "Operator × cause", "What-if", "Ask AI") else "Overview"
 
 # ============================ OVERVIEW ============================
 if TAB == "Overview":
@@ -263,9 +330,39 @@ if TAB == "Overview":
            ui.bars("Top causes · minutes lost", f"Top 3 = {share:.1f}%", list(top.items())[:8]),
            cols="minmax(0,1.25fr) minmax(0,1fr)")
 
+def send_fix(name):
+    """Turn a fix on in the Fix simulator and open it. The user still sets the cut %."""
+    ss.extra_on = list(set(ss.get("extra_on", [])) | {name})
+    ss.fixv = ss.get("fixv", 0) + 1                   # new toggle keys, so the new default shows
+    ss.tab = "What-if"
+
+
 # ============================ CAUSES ============================
 if TAB == "Causes":
     ui._h(ui.pareto([(n, float(v), n in op_err) for n, v in list(top.items())[:8]]))
+    with st.container(border=True):
+        st.markdown("**Fishbone · causes grouped by process step**")
+        st.caption("Each cause shows minutes lost and how many cases it hit. Red = the bottleneck step. "
+                   + ("Step mapping assumed (A8)." if DEMO else "Steps come from your cause → step matching."))
+        st.plotly_chart(fishbone(c, STEP_MAP, len(b)), width="stretch", config={"displayModeBar": False})
+    with st.container(border=True):
+        st.markdown("**AI fix ideas · top 3 causes** · Hypothesis")
+        if st.button("Draft 5 Whys + fixes", icon=":material/auto_awesome:", key=f"fix_btn_{ds}"):
+            with st.spinner("Thinking..."):
+                ss.fix_ideas = ai_helper.fix_ideas(list(top.index[:3]), FACTS, ai_helper.get_key())
+        if ss.get("fix_ideas"):
+            ideas, used_ai, bad = ss.fix_ideas
+            for x in ideas:
+                with st.expander(x["cause"]):
+                    st.markdown("**5 Whys**\n" + "\n".join(f"{i + 1}. {w}" for i, w in enumerate(x["whys"])))
+                    st.markdown("**Fix ideas**\n" + "\n".join(f"- {f}" for f in x["fixes"]))
+                    sims = [n for n, (cols, _) in FIX_LIST.items() if x["cause"] in cols]
+                    if sims:
+                        st.button(f"Test in Fix simulator: {sims[0]}", key=f"send_{x['cause']}_{ds}",
+                                  on_click=send_fix, args=(sims[0],))
+            if bad:
+                st.warning(f"{', '.join(f'{y:g}' for y in bad)} not found in Opsight's numbers. Treat as unverified.")
+            st.caption(("AI draft" if used_ai else "Template (no AI key)") + " · you set the cut % in the Fix simulator, never the AI")
     with st.container(border=True):
         cause = st.selectbox("Drill down: pick a cause", list(top.index))
         hit = b[c[cause].to_numpy() > 0].assign(**{f"{cause} min": c.loc[c[cause] > 0, cause].values})
@@ -313,9 +410,9 @@ if TAB == "What-if":
             preset = st.radio("Start sliders at (A14 v2)", CASES, index=1, horizontal=True)
             i = CASES.index(preset)
             cuts = {}
-            ON = ("Operator training", "Inventory reorder") if DEMO else tuple(f"Cut {k}" for k in top.index[:2])
+            ON = (("Operator training", "Inventory reorder") if DEMO else tuple(f"Cut {k}" for k in top.index[:2])) + tuple(ss.get("extra_on", []))
             for name, (cols, three) in FIX_LIST.items():
-                on = st.toggle(name, value=name in ON, key=f"on_{name}_{ds}")
+                on = st.toggle(name, value=name in ON, key=f"on_{name}_{ds}_{ss.get('fixv', 0)}")
                 pct = st.slider(f"cut % · {', '.join(cols)}", 0, 90, int(round(three[i] * 100)),
                                 key=f"{name}_{preset}_{ds}", disabled=not on)
                 if on:
@@ -362,8 +459,76 @@ if TAB == "What-if":
                     else:
                         st.error("Hypothesis dropped: the fix did not deliver")
                     st.caption("Predicted uses the filters and fixes currently on screen.")
+                    pf_facts = {"Predicted cycle min": round(float(after[k]), 1), "Actual cycle min": round(float(real[k]), 1),
+                                "Pilot cases": len(pb), "Cases before": len(b),
+                                "Verdict": "Fact: the fix worked" if real[k] <= after[k] * 1.05 else "Hypothesis dropped: the fix did not deliver",
+                                "Fixes on (cut %)": {n: f"{x * 100:.0f}%" for n, x in cuts.items()} or {"none": "0%"},
+                                "Cause minutes per case before": {n: round(float(x), 1) for n, x in c.mean().items() if x > 0},
+                                "Cause minutes per case in pilot": {n: round(float(x), 1) for n, x in pc.mean().items() if x > 0}}
+                    if st.button("Explain this verdict (AI)", icon=":material/auto_awesome:", key="pilot_ai"):
+                        with st.spinner("Reading the pilot..."):
+                            t, used_ai, bad = ai_helper.explain_pilot(pf_facts, ai_helper.get_key())
+                        st.markdown(t)
+                        if bad:
+                            st.warning(f"{', '.join(f'{y:g}' for y in bad)} not found in Opsight's numbers. Treat as unverified.")
                 except Exception as e:
                     st.error(f"Could not read the pilot file: {e}")
+
+# ============================ ASK AI ============================
+if TAB == "Ask AI":
+    st.caption("Ask anything about the data in view. Answers use only Opsight's numbers; any number the AI makes up gets flagged.")
+    if not ss.chat:
+        st.caption("Try: Why is P90 so high? · Which operator loses the most time? · What should we fix first?")
+    for role, text in ss.chat:
+        with st.chat_message(role):
+            st.markdown(text)
+    q = st.chat_input("Ask about your process")
+    if q:
+        with st.chat_message("user"):
+            st.markdown(q)
+        with st.chat_message("assistant"), st.spinner("Thinking..."):
+            ans, used_ai, bad = ai_helper.ask(q, FACTS, ss.chat, ai_helper.get_key())
+            if bad:
+                ans += f"\n\n:orange[Check: {', '.join(f'{x:g}' for x in bad)} not found in Opsight's numbers. Treat as unverified.]"
+            st.markdown(ans)
+        ss.chat += [("user", q), ("assistant", ans)]
+    if ss.chat:
+        st.button("Clear chat", on_click=lambda: ss.update(chat=[]), key="clear_chat")
+
+if TAB == "What-if":                          # the fixes on screen become facts too
+    FACTS.update({"Fixes on (cut %)": {k: f"{v * 100:.0f}%" for k, v in cuts.items()} or {"none": "0%"},
+                  "Extra batches after fixes": after["Extra batches"], "Downtime minutes after fixes": round(float(after["Downtime min"])),
+                  "P90 cycle min after fixes": after["P90 cycle"], "Bottleneck after fixes": after["Top step"],
+                  "Idle wages now ₹ (assumed A17)": round(float(now)), "Idle wages after fixes ₹": round(float(then))})
+
+
+@st.dialog("What this page means")
+def info_dialog(page):
+    with st.spinner("Reading the numbers..."):
+        text, used_ai, bad = ai_helper.explain(page, FACTS, ai_helper.get_key())
+    st.markdown(text)
+    if bad:
+        st.warning(f"{', '.join(f'{x:g}' for x in bad)} not found in Opsight's numbers. Treat as unverified.")
+    st.caption(("AI summary" if used_ai else "Template") + f" · from {len(b)} cases in view · numbers come from the engine, not the AI")
+
+
+if ss.pop("open_info", False):
+    info_dialog(TAB)
+
+
+@st.dialog("Executive summary", width="large")
+def sum_dialog():
+    with st.spinner("Writing the summary..."):
+        text, used_ai, bad = ai_helper.summary_report(FACTS, ai_helper.get_key())
+    st.markdown(text)
+    if bad:
+        st.warning(f"{', '.join(f'{y:g}' for y in bad)} not found in Opsight's numbers. Treat as unverified.")
+    st.download_button("Download summary (.md)", text, "opsight_summary.md", "text/markdown", icon=":material/download:")
+    st.caption(("AI summary" if used_ai else "Template") + f" · {len(b)} cases in view · numbers from the engine")
+
+
+if ss.pop("open_sum", False):
+    sum_dialog()
 
 ui.foot(f"{split_label(b)} · Hypothesis until a 2-week pilot · "
         + ("cut % sourced (A14 v2) · step mapping assumed (A8) · " if DEMO else

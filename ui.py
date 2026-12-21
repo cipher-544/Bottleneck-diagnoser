@@ -310,7 +310,8 @@ def sidebar_brand():
 
 NAV = [("Home", ":material/home:", None), ("Overview", ":material/dashboard:", "Overview"),
        ("Causes", ":material/bar_chart:", "Causes"), ("Operators", ":material/groups:", "Operator × cause"),
-       ("Fix simulator", ":material/tune:", "What-if"), ("New problem", ":material/lightbulb:", "New problem")]
+         ("Fix simulator", ":material/tune:", "What-if"), ("New problem", ":material/lightbulb:", "New problem"),
+       ("Ask AI", ":material/forum:", "Ask AI")]
 
 
 def sidebar_nav(active, on_click):
