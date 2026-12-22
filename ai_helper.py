@@ -15,7 +15,7 @@ import re
 import requests
 
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"     # NVIDIA's OpenAI-compatible chat endpoint
-MODEL = "meta/llama-3.3-70b-instruct"                           # any chat model listed on build.nvidia.com works here
+MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b'                          # any chat model listed on build.nvidia.com works here
 KEY_NAME = "NVIDIA_API_KEY"
 
 RULES = ("You are Opsight's analyst. Use ONLY the numbers in FACTS. Never invent, estimate or compute new numbers; "
