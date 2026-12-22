@@ -43,9 +43,9 @@ def _call(messages, key=None, temperature=0.2):
         return None
     try:
         r = requests.post(URL, headers={"Authorization": f"Bearer {key}"}, timeout=40,
-                          json={"model": MODEL, "temperature": temperature, "max_tokens": 900, "messages": messages})
+                          json={"model": MODEL, "temperature": temperature, "max_tokens": 900, "messages": messages, "chat_template_kwargs": {"enable_thinking": False}})
         r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"].strip()
+        return (r.json()["choices"][0]["message"].get("content") or "").strip() or None
     except Exception:
         return None
 
@@ -310,3 +310,4 @@ def summary_report(facts, key=None):
                "Synthetic rows add precision, not new truth. Results are linked to causes, not proof of cause.")
         return ans, False, []
     return ans, True, check_numbers(ans, facts)
+
