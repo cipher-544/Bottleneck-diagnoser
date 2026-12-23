@@ -1,0 +1,21 @@
+case,truth,app says,top %,n,verdict,notes
+01 case rows + cause columns (normal),Machine stop,Machine stop,79,60,PASS,
+"02 step rows, clock times",Wait before 3. Approve,Wait before 3. Approve (min),69,50,PASS,
+"03 step rows, dates only (exam-like)",Wait before 3. Approve,Wait before 3. Approve (days),87,50,PASS,
+04 step rows shuffled order,Wait before 3. Approve,Wait before 3. Approve (min),70,50,PASS,
+"05 bottleneck is slow WORK, no queue",3. Approve (work time),Work in 3. Approve (min),81,50,PASS,
+06 only 5 cases,Wait before 3. Approve,Wait before 3. Approve (min),70,5,PASS,
+07 one outlier case (data-entry typo),Wait before 3. Approve,Wait before 4. Ship (min),84,50,WRONG,1 of 50 cases are far slower than the rest and hold 84% of all delay. Check them for typos before trusting the bottleneck (filter them out to compare).
+08 step names spelled two ways,Wait before 3. Approve,Wait before 3. Approve (min),69,50,PASS,
+09 rework: a step repeats in 10 cases,Wait before 3. Approve,Wait before 3. Approve (min),50,50,PASS,10 of 50 cases are far slower than the rest and hold 42% of all delay. Check them for typos before trusting the bottleneck (filter them out to compare).
+10 US dates mm/dd (all days <= 12),Wait before 3. Approve,Wait before 3. Approve (min),69,50,PASS,
+"11 time only, no date (crosses midnight)",Wait before 3. Approve,Wait before 3. Approve (min),70,50,PASS,
+12 no end column (start only),Wait before 3. Approve (wait+work mixed),Wait before 3. Approve (min),79,50,PASS,
+"13 numeric case IDs (1, 2, 3)",Wait before 3. Approve,Wait before 3. Approve (min),69,50,PASS,
+"14 extra number columns (size, cost)",Machine stop,Machine stop,86,60,PASS,
+15 cause columns in mixed units (h and min),Machine stop (h),Machine stop (min),76,60,PASS,
+16 wide format (start/end column per step),Wait before 3. Approve,Wait before 3. Approve (min),69,50,PASS,
+"17 case rows, start+end only, no causes",(cannot know: no causes),Delay beyond ideal,100,60,n/a,"No ideal time or causes in the file. Assumed ideal = the fastest 10% of cases (P10 = 58.8); everything above it counts as delay. Assumption, not a fact.; No del"
+18 15% of end times missing,Wait before 3. Approve,Wait before 3. Approve (min),71,50,PASS,
+19 20% of step rows blank dates,Wait before 3. Approve,Wait before 3. Approve (min),65,50,PASS,
+20 negative / bad cause values,Machine stop,Machine stop,81,60,PASS,16 negative cause values were set to 0.
