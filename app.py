@@ -298,7 +298,7 @@ if ss.src == "My file":
         p = ss.steps[1]
         n_rows = len(raw_df)
         raw_df, unit = reshape(raw_df, p["Case"], p["Step"], p["Start"], p["End"])
-        note = f"Reshaped {n_rows} step rows into {len(raw_df)} cases (one row each)."
+        note = f"Reshaped {n_rows} step rows into {len(raw_df)} cases (one row each)." # type: ignore
         if unit != "min":
             note += f" Times are in {unit}: wherever Opsight says min, read {unit}."
         note = " ".join([*notes, note])
