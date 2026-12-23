@@ -10,6 +10,7 @@ which column is which, the user confirms, and build() turns it into the demo sha
 No Streamlit here, so Day 7 tests can check it.
 """
 from io import BytesIO
+import re
 
 import pandas as pd
 
@@ -176,7 +177,14 @@ def guess(df):
         if best is not None:
             roles[role] = best
             used.add(best)
-    causes = [c for c in df.columns if c not in used and _is_num(df[c])]
+    not_time = ["cost", "price", "rs", "₹", "inr", "amount", "qty", "quantity", "units", "size", "count", "weight",
+                "kg", "litre", "score", "marks", "rating", "age", "id", "no.", "number", "roll", "phone", "year"]
+    word = lambda c, w: re.search(rf"(^|[^a-z]){re.escape(w)}([^a-z]|$)", str(c).lower())
+    causes = [c for c in df.columns if c not in used and _is_num(df[c])
+              and (str(c).startswith(("Wait before ", "Work in ")) or not any(word(c, w) for w in not_time))]   # our own step columns always count
+    if "Cycle min" in roles:              # a "cause" bigger than the whole case time is not minutes lost
+        tot = pd.to_numeric(df[roles["Cycle min"]], errors="coerce")
+        causes = [c for c in causes if (pd.to_numeric(df[c], errors="coerce") <= tot * 1.01).mean() > 0.9]
     return {"roles": roles, "causes": causes}
 
 
@@ -218,6 +226,12 @@ def build(df, roles, cause_cols):
     if over:
         warn.append(f"In {over} of {int(keep.sum())} rows the cause minutes add up to more than the total time. Check the columns.")
     d, cz, down, cyc, ideal = d[keep], cz[keep], down[keep], cyc[keep], ideal[keep]
+    q1, q3 = cyc.quantile(.25), cyc.quantile(.75)
+    far = cyc > q3 + 3 * (q3 - q1) if q3 > q1 else cyc > 10 * cyc.median()
+    if far.any() and len(cyc) >= 10:
+        big = cz[far].sum().sum() / max(cz.sum().sum(), 1e-9)
+        warn.append(f"{int(far.sum())} of {len(cyc)} cases are far slower than the rest and hold {100 * big:.0f}% of all delay. "
+                    "Check them for typos before trusting the bottleneck (filter them out to compare).")
     if d.empty:
         raise ValueError("No row has a usable time. Check the time columns.")
 
@@ -264,7 +278,8 @@ def _is_date(s):
     if _is_num(s):
         return False
     try:
-        return to_dt(s).notna().mean() > 0.9
+        f = s.dropna()
+        return len(f) >= max(2, 0.5 * len(s)) and to_dt(f).notna().mean() > 0.9   # judge only the filled cells
     except Exception:
         return False
 
@@ -275,7 +290,7 @@ def guess_steps(df):
         return None
     dates = [c for c in df.columns if _is_date(df[c])]
     text = [c for c in df.columns if c not in dates and not _is_num(df[c])]
-    if not dates or len(text) < 2:
+    if not dates or not text:
         return None
 
     def best(cands, words):
@@ -283,7 +298,9 @@ def guess_steps(df):
         top = max(cands, key=score, default=None)
         return top if top is not None and score(top) > 0 else None
 
-    repeats = [c for c in text if 2 <= df[c].nunique() <= len(df) / 2]          # an ID that comes back on several rows
+    ints = [c for c in df.columns if c not in dates and _is_num(df[c])
+            and (pd.to_numeric(df[c], errors="coerce").dropna() % 1 == 0).all()]   # 1, 2, 3 can be case IDs too
+    repeats = [c for c in text + ints if 2 <= df[c].nunique() <= len(df) / 2]   # an ID that comes back on several rows
     case = best(repeats, STEP_ROLES["Case"][1])
     if case is None:
         return None
@@ -299,8 +316,13 @@ def guess_steps(df):
 def reshape_steps(df, case, step, start, end=None):
     """One row per step -> (one row per case, unit). unit is 'min' when the file has clock times, else 'days'."""
     d = df.copy()
+    d[step] = d[step].astype(str).str.strip().str.replace(r"\s+", " ", regex=True)
+    first = d.groupby(d[step].str.casefold())[step].agg(lambda x: x.mode().iloc[0])   # "3. approve " = "3. Approve"
+    d[step] = d[step].str.casefold().map(first)
     d["_s"] = to_dt(d[start])
     d["_e"] = to_dt(d[end]) if end else d["_s"]
+    if _time_only(d[start]):                                   # "23:50" then "00:10": the clock passed midnight
+        d = _roll_midnight(d, case)
     d = d[d["_s"].notna() & d[case].notna()].copy()
     if d.empty:
         raise ValueError("No step has a usable start date.")
@@ -326,7 +348,34 @@ def reshape_steps(df, case, step, start, end=None):
     wait = d.pivot_table(index=case, columns=step, values="_wait", aggfunc="sum").reindex(out[case]).fillna(0)
     for s in order[1:]:                                                            # nothing waits before the first step
         out[f"Wait before {s} ({unit})"] = wait[s].round(2).values
+    if end:                                                                        # a slow step can be slow WORK, not a queue
+        d["_work"] = ((d["_e"] - d["_s"]).dt.total_seconds() / sec).clip(lower=0)
+        work = d.pivot_table(index=case, columns=step, values="_work", aggfunc="sum").reindex(out[case]).fillna(0)
+        for s in order:
+            if work[s].sum() > 0:
+                out[f"Work in {s} ({unit})"] = work[s].round(2).values
     return out, unit
+
+
+def _time_only(s):
+    return s.dropna().astype(str).str.strip().str.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?").mean() > 0.9
+
+
+def _roll_midnight(d, case):
+    """Clock times with no date: inside a case, a time earlier than the one before it means the next day."""
+    d = d.sort_index()                                        # keep the order the file wrote the steps in
+    out = []
+    for _, g in d.groupby(case, sort=False):
+        add, last, S, E = pd.Timedelta(0), None, [], []
+        for s, e in zip(g["_s"], g["_e"]):
+            for v, lst in ((s, S), (e, E)):
+                if pd.notna(v):
+                    if last is not None and v + add < last:
+                        add += pd.Timedelta(days=1)
+                    last = v + add
+                lst.append(v + add if pd.notna(v) else v)
+        g = g.copy(); g["_s"], g["_e"] = S, E; out.append(g)
+    return pd.concat(out)
 
 
 # ============ make any table ready (Day 9) ============
@@ -334,8 +383,20 @@ def prepare(df):
     """Any table -> (table, notes, mode). mode: "steps" (one row per step), "case" (ready to match),
     or "none" (no time anywhere, so only a data profile can be shown). Plain code, no AI."""
     d, notes = df.copy(), []
+    wide = _wide_to_steps(d)
+    if wide is not None:                                        # "Check start", "Check end" columns -> one row per step
+        d = wide
+        notes.append("One column pair per step (start/end) was turned into one row per step.")
+    for c in list(d.columns):                                   # "Stop (h)" -> minutes, so every cause is in the same unit
+        k = _unit_factor(c)
+        if k and _is_num(d[c]):
+            d[c] = pd.to_numeric(d[c], errors="coerce") * k
+            new = re.sub(r"\s*[\(\[]\s*(h|hr|hrs|hours?|s|sec|secs|seconds?|d|days?)\s*[\)\]]\s*$", " (min)", str(c), flags=re.I)
+            d = d.rename(columns={c: new})
+            notes.append(f"'{c}' was in another unit; turned into minutes as '{new}'.")
     for c in d.columns:                                         # "1h 20m" style text -> minutes
-        if not _is_num(d[c]) and d[c].notna().any():
+        clock_name = re.search(r"start|begin|end|finish|from|to|in|out|at|arriv|left|open|clos", str(c).lower())
+        if not _is_num(d[c]) and d[c].notna().any() and not (clock_name and _time_only(d[c])):   # "09:15" under 'start' is a clock time
             m = to_minutes(d[c])
             if m[d[c].notna()].notna().mean() > 0.9:
                 d[c] = m
@@ -361,6 +422,34 @@ def prepare(df):
     has_time = any(_is_num(d[c]) and pd.to_numeric(d[c], errors="coerce").gt(0).any() and d[c].nunique() < len(d) * 0.999
                    or str(c).startswith("Total time") for c in d.columns)
     return d, notes, ("case" if has_time else "none")
+
+
+def _unit_factor(col):
+    m = re.search(r"[\(\[]\s*(h|hr|hrs|hours?|s|sec|secs|seconds?|d|days?)\s*[\)\]]\s*$", str(col), flags=re.I)
+    return _UNITS.get(m.group(1).lower()) if m else None
+
+
+def _wide_to_steps(d):
+    """Columns like '2. Check start' / '2. Check end' (one pair per step) -> long table, or None."""
+    pairs = {}
+    for c in d.columns:
+        m = re.fullmatch(r"(.+?)[\s_-]*(start|begin|end|finish)", str(c).strip(), flags=re.I)
+        if m:
+            pairs.setdefault(m.group(1).strip(), {})["start" if m.group(2).lower() in ("start", "begin") else "end"] = c
+    pairs = {k: v for k, v in pairs.items() if "start" in v}
+    if len(pairs) < 2:
+        return None
+    used = {c for v in pairs.values() for c in v.values()}
+    ids = [c for c in d.columns if c not in used]
+    if not ids:
+        return None
+    rows = []
+    for k, v in pairs.items():
+        part = d[ids].copy()
+        part["Step"], part["Step start"] = k, d[v["start"]]
+        part["Step end"] = d[v["end"]] if "end" in v else None
+        rows.append(part)
+    return pd.concat(rows, ignore_index=True)
 
 
 def profile(df):
