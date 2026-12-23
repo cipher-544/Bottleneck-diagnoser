@@ -65,8 +65,89 @@ def get_demo():
 
 
 @st.cache_data
-def get_file(raw, name):
-    return dataset.read(raw, name)
+def get_file(raw, name, sheet=None):
+    return dataset.read(raw, name, sheet)
+
+
+@st.cache_data
+def get_sheets(raw, name):
+    return dataset.sheet_names(raw, name)
+
+
+@st.cache_data
+def prepare(df):
+    return dataset.prepare(df)
+
+
+def no_time_screen(df):
+    """File has no time at all. A bottleneck needs time, so show only counts (Fact) and say what they can't prove."""
+    ui.header("Your data", "No time in this file.", f"{len(df)} rows, {len(df.columns)} columns.",
+              "A bottleneck is the step where the most time is lost, so Opsight needs a time column to find it. "
+              "Below are counts only: a clue (Hypothesis), not proof. Add a time, a duration, or start and end dates to find the real bottleneck.")
+    clues = dataset.count_clues(df)
+    for col, vc in clues.items():
+        with st.container(border=True):
+            st.markdown(f"**{col}** · how often each value appears · Fact, n = {int(vc.sum())}")
+            fig = px.bar(x=vc.values[:12][::-1], y=vc.index[:12][::-1].astype(str), orientation="h", labels={"x": "Rows", "y": ""})
+            fig.update_traces(marker_color="#6c7cff")
+            fig.update_layout(height=280, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+            st.caption(f"Most common: {vc.index[0]} ({int(vc.iloc[0])} of {int(vc.sum())} rows). "
+                       "Hypothesis: if this column is a step or status, the biggest bar may be where work piles up. Test: time those cases.")
+    if not clues:
+        st.info("No column has a few repeating values to count, so there is no clue to show.")
+    with st.expander("Every column (Fact)"):
+        st.dataframe(dataset.profile(df), hide_index=True, width="stretch")
+    ui.foot("No time, no bottleneck. Counts are clues, not proof.")
+    st.stop()
+
+
+@st.cache_data
+def reshape(df, case, step, start, end):
+    return dataset.reshape_steps(df, case, step, start, end)
+
+
+def step_screen(df, g, key):
+    """File has one row per STEP. Opsight (or the AI) points at 4 columns, the user confirms, code reshapes it."""
+    ui.header("Your data", "One row per step?", f"{len(df)} rows, {df[g['Case']].nunique()} cases.",
+              "This file logs every step on its own row. Opsight needs one row per case, so it can reshape it: "
+              "total time, and the wait before each step. Check the four columns, then press Reshape.")
+    st.dataframe(df.head(5), hide_index=True, width="stretch")
+    if st.button("Ask AI to pick these columns", icon=":material/auto_awesome:", key=f"sai_btn_{key}"):
+        with st.spinner("Matching..."):
+            m = ai_helper.match_columns(df, {r: lab for r, (lab, _) in dataset.STEP_ROLES.items()}, ai_helper.get_key())
+        if m:
+            ss[f"sai_{key}"] = m[0]
+            ss[f"sai_v_{key}"] = ss.get(f"sai_v_{key}", 0) + 1
+        else:
+            st.info("No AI key or no answer, so the normal guess stays.")
+    if ss.get(f"sai_{key}"):
+        g = {**g, **ss[f"sai_{key}"]}
+        st.caption("AI suggestion loaded (Hypothesis). The AI only picks columns; Opsight's code does the maths.")
+    v = ss.get(f"sai_v_{key}", 0)
+    cols = [dataset.NONE] + list(df.columns)
+    picks, left, right = {}, *st.columns(2)
+    for i, (role, (label, _)) in enumerate(dataset.STEP_ROLES.items()):
+        pre = g.get(role)
+        picks[role] = (left if i % 2 == 0 else right).selectbox(
+            label, cols, index=cols.index(pre) if pre in cols else 0, key=f"s_{role}_{key}_{v}")
+    a, b = st.columns(2)
+    if a.button("Reshape  →", type="primary", key=f"rs_{key}", width="stretch"):
+        p = {r: (c if c != dataset.NONE else None) for r, c in picks.items()}
+        if not (p["Case"] and p["Step"] and p["Start"]):
+            st.error("Pick the case, the step and the start column.")
+            st.stop()
+        try:
+            reshape(df, p["Case"], p["Step"], p["Start"], p["End"])
+        except Exception as e:
+            st.error(f"Could not reshape: {e}")
+            st.stop()
+        ss.steps, ss.mapped = (key, p), None
+        st.rerun()
+    if b.button("No, it is already one row per case", key=f"rs_no_{key}", width="stretch"):
+        ss.steps, ss.mapped = (key, None), None
+        st.rerun()
+    st.stop()
 
 
 def match_columns(df, ds):
@@ -97,7 +178,7 @@ def match_columns(df, ds):
             label, cols, index=cols.index(pre) if pre in cols else 0, key=f"r_{role}_{ds}_{v}")
     numeric = [c for c in df.columns if pd.to_numeric(df[c], errors="coerce").notna().mean() > 0.9]
     picked = set(roles.values())
-    cause_cols = st.multiselect("Delay-cause columns (minutes lost to each cause)", numeric,
+    cause_cols = st.multiselect("Delay-cause columns (minutes lost to each cause; leave empty if your file has none)", numeric,
                                 default=[c for c in g["causes"] if c in numeric and c not in picked], key=f"cc_{ds}_{v}")
     st.caption("Optional: group causes into process steps, so Opsight can name the bottleneck step. "
                "Leave a step the same as its cause to treat each cause as its own step.")
@@ -128,20 +209,30 @@ def data_dialog():
     choice = st.radio("Data", opts, index=opts.index(ss.src), horizontal=True, label_visibility="collapsed")
     f = None
     if choice == "My file":
-        f = st.file_uploader("CSV or Excel, one row per case", type=["csv", "xlsx", "xls"], key="upload")
+        f = st.file_uploader("CSV or Excel (one row per case, or one row per step)", type=["csv", "xlsx", "xls"], key="upload")
         if ss.get("up_name"):
             st.caption(f"Loaded now: {ss.up_name}")
+        raw, name = (f.getvalue(), f.name) if f is not None else (ss.get("up_bytes"), ss.get("up_name"))
+        names = get_sheets(raw, name) if raw else []
+        sheet = None
+        if len(names) > 1:
+            opts = ["Biggest sheet (auto)"] + names
+            now = ss.get("up_sheet") if f is None else None
+            sheet = st.selectbox("Excel sheet with the data", opts, index=opts.index(now) if now in opts else 0)
+            sheet = None if sheet == opts[0] else sheet
     a, b2 = st.columns(2)
     if a.button("Use this data", type="primary", width="stretch"):
         if choice == "My file" and f is None and not ss.get("up_bytes"):
             st.warning("Pick a file first.")
             return
         if f is not None:
-            ss.up_bytes, ss.up_name, ss.mapped = f.getvalue(), f.name, None
+            ss.up_bytes, ss.up_name = f.getvalue(), f.name
+        if choice == "My file" and (f is not None or sheet != ss.get("up_sheet")):
+            ss.up_sheet, ss.mapped, ss.steps = sheet, None, None
         ss.src = choice
         st.rerun()
     if choice == "My file" and ss.get("mapped") and b2.button("Change column matching", width="stretch"):
-        ss.mapped = None
+        ss.mapped, ss.steps = None, None
         st.rerun()
 
 
@@ -190,12 +281,42 @@ if ss.src == "My file":
     if not ss.get("up_bytes"):
         ui.header("Your data", "Upload a file.", "", "Press Data source in the sidebar and drop a CSV or Excel file. One row = one case.")
         st.stop()
-    raw_df = get_file(ss.up_bytes, ss.up_name)
-    ds = f"{ss.up_name}-{len(raw_df)}-{len(raw_df.columns)}"
+    try:
+        raw_df = get_file(ss.up_bytes, ss.up_name, ss.get("up_sheet"))
+    except Exception as e:
+        ui.header("Your data", "Could not open this file.", "", f"{e}. Try saving it again as CSV or .xlsx, or pick another sheet in Data source.")
+        st.stop()
+    raw_df, notes, mode = prepare(raw_df)
+    if mode == "none":
+        no_time_screen(raw_df)
+    note = " ".join(notes) or None
+    key0 = f"{ss.up_name}-{ss.get('up_sheet')}-{len(raw_df)}-{len(raw_df.columns)}"
+    sg = dataset.guess_steps(raw_df) if mode == "steps" else None
+    if sg and (not ss.get("steps") or ss.steps[0] != key0):
+        step_screen(raw_df, sg, key0)
+    if sg and ss.steps[1]:
+        p = ss.steps[1]
+        n_rows = len(raw_df)
+        raw_df, unit = reshape(raw_df, p["Case"], p["Step"], p["Start"], p["End"])
+        note = f"Reshaped {n_rows} step rows into {len(raw_df)} cases (one row each)."
+        if unit != "min":
+            note += f" Times are in {unit}: wherever Opsight says min, read {unit}."
+        note = " ".join([*notes, note])
+    ds = f"{key0}-{len(raw_df)}-{len(raw_df.columns)}"
     if ss.get("mapped") != ds:
         match_columns(raw_df, ds)
-    batches, causes, factors, warnings = dataset.build(raw_df, ss.roles, ss.cause_cols)
-    STEP_MAP, FIX_LIST, DEMO = ss.cause_step, generic_fixes(causes.columns), False
+    try:
+        batches, causes, factors, warnings = dataset.build(raw_df, ss.roles, ss.cause_cols)
+    except Exception as e:
+        ui.header("Your data", "This matching does not work.", "", f"{e}")
+        if st.button("Change column matching", type="primary"):
+            ss.mapped = None
+            st.rerun()
+        st.stop()
+    if note:
+        warnings = [note] + warnings
+    STEP_MAP = {**{c: c for c in causes.columns}, **ss.get("cause_step", {})}
+    FIX_LIST, DEMO = generic_fixes(causes.columns), False
 else:
     batches, causes, factors = get_demo()
     ds, STEP_MAP, FIX_LIST, DEMO = "demo", CAUSE_STEP, FIXES, True

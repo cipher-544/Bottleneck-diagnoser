@@ -1,0 +1,41 @@
+Student,Status,Branch
+S0,Done,ME
+S1,Waiting for HOD,EE
+S2,Waiting for HOD,EE
+S3,Done,ME
+S4,Waiting for HOD,ME
+S5,Waiting for HOD,EE
+S6,Done,ME
+S7,Waiting for HOD,ME
+S8,Done,ME
+S9,Waiting for fees,EE
+S10,Done,ME
+S11,Waiting for fees,ME
+S12,Waiting for HOD,ME
+S13,Done,EE
+S14,Waiting for HOD,EE
+S15,Waiting for HOD,EE
+S16,Waiting for HOD,EE
+S17,Waiting for HOD,EE
+S18,Waiting for HOD,EE
+S19,Waiting for HOD,EE
+S20,Waiting for fees,ME
+S21,Waiting for HOD,EE
+S22,Done,ME
+S23,Waiting for fees,ME
+S24,Done,EE
+S25,Done,EE
+S26,Waiting for fees,ME
+S27,Waiting for HOD,ME
+S28,Done,EE
+S29,Waiting for HOD,ME
+S30,Waiting for HOD,EE
+S31,Done,ME
+S32,Waiting for fees,EE
+S33,Done,ME
+S34,Waiting for fees,ME
+S35,Waiting for fees,ME
+S36,Waiting for HOD,EE
+S37,Waiting for HOD,ME
+S38,Waiting for fees,ME
+S39,Waiting for fees,EE
