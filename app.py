@@ -277,6 +277,7 @@ if ss.tab == "New problem":
     new_problem()
 
 warnings = []
+UNIT = "min"                                  # time unit shown in the header; a step file can be in hours or days
 if ss.src == "My file":
     if not ss.get("up_bytes"):
         ui.header("Your data", "Upload a file.", "", "Press Data source in the sidebar and drop a CSV or Excel file. One row = one case.")
@@ -298,6 +299,7 @@ if ss.src == "My file":
         p = ss.steps[1]
         n_rows = len(raw_df)
         raw_df, unit = reshape(raw_df, p["Case"], p["Step"], p["Start"], p["End"])
+        UNIT = unit
         note = f"Reshaped {n_rows} step rows into {len(raw_df)} cases (one row each)." # type: ignore
         if unit != "min":
             note += f" Times are in {unit}: wherever Opsight says min, read {unit}."
@@ -381,7 +383,7 @@ top = c.sum().sort_values(ascending=False)
 top = top[top > 0]
 share = 100 * top.iloc[:3].sum() / top.sum() if len(top) else 0
 
-ui.header(f"{ss.tab} · {len(b)} cases", f"{s['Top step']} is the bottleneck.", f"{s['Downtime min']:,.0f} min lost to stops.",
+ui.header(f"{ss.tab} · {len(b)} cases", f"{s['Top step']} is the bottleneck.", f"{s['Downtime min']:,.0f} {UNIT} lost to stops.",
           f"Fix this step first. The top three causes explain {share:.0f}% of the loss.")
 
 # ---------- facts: the ONLY numbers the AI may use (all from engine/summary above) ----------

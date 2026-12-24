@@ -89,3 +89,13 @@ Mac/Linux: use `source venv/bin/activate` instead of the Activate line.
 ## Next action
 
 Run a 2-week pilot of training + inventory reorder. Targets: rework 108 or fewer of 236, inventory-shortage stops under 25 of 236, P90 117 min or less. Upload the pilot data in the Pilot check to turn the Hypothesis into a Fact, or drop it.
+
+## Proof it works
+- `notebooks/soda_line_analysis.ipynb`: pandas analysis of the soda line, n = 236 batches (Fact / Hypothesis / Test)
+- `stress_test.py`: 20 kinds of file with a known bottleneck; 18 of 20 found, the other 2 give a warning
+- Run:
+
+```
+python stress_test.py
+python -m pytest -q test_engine.py
+```
