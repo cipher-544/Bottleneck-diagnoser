@@ -67,7 +67,7 @@ cd Bottleneck-diagnoser
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m pytest -q        # 9 tests check the key numbers
+python -m pytest -q        # 19 tests check the key numbers
 streamlit run app.py       # opens the app in your browser
 ```
 

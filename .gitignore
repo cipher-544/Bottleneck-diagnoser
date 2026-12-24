@@ -4,4 +4,4 @@ __pycache__/
 *.pyc
 .vscode/
 .venv*/
-.streamlit/secrets.toml
+.streamlit/secrets.toml.ipynb_checkpoints/
